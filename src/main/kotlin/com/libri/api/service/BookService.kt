@@ -76,16 +76,6 @@ class BookService(
         return bookRepository.search(query, source, verified, pageable)
     }
 
-    @Transactional
-    fun setVerified(
-        isbn: String,
-        verified: Boolean,
-    ): BookDTO? {
-        val book = bookRepository.findByIdOrNull(isbn) ?: return null
-        book.verified = verified
-        return toDTO(book)
-    }
-
     fun getByCode(code: String): BookDTO? {
         bookRepository.findByIdOrNull(code)?.let { return toDTO(it) }
         IsbnValidator.otherForm(code)?.let { other ->

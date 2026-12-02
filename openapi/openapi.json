@@ -361,49 +361,6 @@
         }
       }
     },
-    "/api/v1/admin/books/{isbn}/verified": {
-      "patch": {
-        "tags": [
-          "admin-book-controller"
-        ],
-        "operationId": "setBookVerified",
-        "parameters": [
-          {
-            "name": "isbn",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BookVerifiedRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookDTO"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
     "/api/v1/sources": {
       "get": {
         "tags": [
@@ -996,17 +953,6 @@
             "additionalProperties": {}
           }
         }
-      },
-      "BookVerifiedRequest": {
-        "type": "object",
-        "properties": {
-          "verified": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "verified"
-        ]
       },
       "SourceDTO": {
         "type": "object",
