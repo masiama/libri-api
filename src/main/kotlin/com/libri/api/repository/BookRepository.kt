@@ -21,28 +21,28 @@ interface BookRepository : JpaRepository<Book, String> {
 
     @NativeQuery(
         """
-			SELECT * FROM (
-				SELECT *, source_name AS "sourcename" FROM books
-				WHERE
-				 (title ILIKE (:title || '%')
-				 OR title ILIKE ('% ' || :title || '%')
-				 OR title % :title
-				 OR authors_text ILIKE ('%' || :title || '%'))
-				 AND (CAST(:source AS text) IS NULL OR source_name = :source)
-				ORDER BY
-				 (title ILIKE (:title || '%')) DESC,
-				 similarity(title, :title) DESC
-			) as results
-		""",
+            SELECT * FROM (
+                SELECT *, source_name AS "sourcename" FROM books
+                WHERE
+                 (title ILIKE (:title || '%')
+                 OR title ILIKE ('% ' || :title || '%')
+                 OR title % :title
+                 OR authors_text ILIKE ('%' || :title || '%'))
+                 AND (CAST(:source AS text) IS NULL OR source_name = :source)
+                ORDER BY
+                 (title ILIKE (:title || '%')) DESC,
+                 similarity(title, :title) DESC
+            ) as results
+        """,
         countQuery = """
-			SELECT count(1) FROM books
-			WHERE
-			 (title ILIKE (:title || '%')
-			 OR title ILIKE ('% ' || :title || '%')
-			 OR title % :title
-			 OR authors_text ILIKE ('%' || :title || '%'))
-			 AND (CAST(:source AS text) IS NULL OR source_name = :source)
-		""",
+            SELECT count(1) FROM books
+            WHERE
+             (title ILIKE (:title || '%')
+             OR title ILIKE ('% ' || :title || '%')
+             OR title % :title
+             OR authors_text ILIKE ('%' || :title || '%'))
+             AND (CAST(:source AS text) IS NULL OR source_name = :source)
+        """,
     )
     fun searchByTitle(
         @Param("title") title: String,

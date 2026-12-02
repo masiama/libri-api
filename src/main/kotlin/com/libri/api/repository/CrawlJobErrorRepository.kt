@@ -23,10 +23,10 @@ interface CrawlJobErrorRepository : JpaRepository<CrawlJobError, Long> {
 
     @Query(
         """
-			SELECT e.crawlJobId AS crawlJobId, COUNT(e) AS count FROM CrawlJobError e 
-			WHERE e.crawlJobId IN :ids 
-			GROUP BY e.crawlJobId
-		""",
+            SELECT e.crawlJobId AS crawlJobId, COUNT(e) AS count FROM CrawlJobError e 
+            WHERE e.crawlJobId IN :ids 
+            GROUP BY e.crawlJobId
+        """,
     )
     fun countsByCrawlJobIds(ids: List<Long>): List<CrawlJobErrorCount>
 }

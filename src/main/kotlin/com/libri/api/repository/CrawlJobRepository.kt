@@ -34,14 +34,14 @@ interface CrawlJobRepository : JpaRepository<CrawlJob, Long> {
 
     @Query(
         """
-			SELECT j FROM CrawlJob j
-			WHERE j.status = :status
-			AND (
-				(j.lastHeartbeatAt IS NOT NULL AND j.lastHeartbeatAt < :threshold)
-				OR
-				(j.lastHeartbeatAt IS NULL AND j.startedAt < :startedThreshold)
-			)
-		""",
+            SELECT j FROM CrawlJob j
+            WHERE j.status = :status
+            AND (
+                (j.lastHeartbeatAt IS NOT NULL AND j.lastHeartbeatAt < :threshold)
+                OR
+                (j.lastHeartbeatAt IS NULL AND j.startedAt < :startedThreshold)
+            )
+        """,
     )
     fun findStaleJobs(
         threshold: Instant,
