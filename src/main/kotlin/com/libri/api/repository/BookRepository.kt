@@ -24,28 +24,55 @@ interface BookRepository : JpaRepository<Book, String> {
             SELECT * FROM (
                 SELECT *, source_name AS "sourcename" FROM books
                 WHERE
-                 (title ILIKE (:title || '%')
-                 OR title ILIKE ('% ' || :title || '%')
-                 OR title % :title
-                 OR authors_text ILIKE ('%' || :title || '%'))
+                 (title ILIKE (:query || '%')
+                 OR title ILIKE ('% ' || :query || '%')
+                 OR title % :query
+                 OR authors_text ILIKE ('%' || :query || '%'))
                  AND (CAST(:source AS text) IS NULL OR source_name = :source)
                 ORDER BY
-                 (title ILIKE (:title || '%')) DESC,
-                 similarity(title, :title) DESC
+                 (title ILIKE (:query || '%')) DESC,
+                 similarity(title, :query) DESC
             ) as results
         """,
         countQuery = """
             SELECT count(1) FROM books
             WHERE
-             (title ILIKE (:title || '%')
-             OR title ILIKE ('% ' || :title || '%')
-             OR title % :title
-             OR authors_text ILIKE ('%' || :title || '%'))
+             (title ILIKE (:query || '%')
+             OR title ILIKE ('% ' || :query || '%')
+             OR title % :query
+             OR authors_text ILIKE ('%' || :query || '%'))
              AND (CAST(:source AS text) IS NULL OR source_name = :source)
         """,
     )
-    fun searchByTitle(
-        @Param("title") title: String,
+    fun search(
+        @Param("query") query: String,
+        @Param("source") source: String?,
+        pageable: Pageable,
+    ): Page<Book>
+
+    @NativeQuery(
+        """
+            SELECT * FROM (
+                SELECT *, source_name AS "sourcename" FROM books
+                WHERE
+                 (isbn LIKE (:code || '%')
+                 OR EXISTS (SELECT 1 FROM barcodes bc WHERE bc.isbn = books.isbn AND bc.value = :code))
+                 AND (CAST(:source AS text) IS NULL OR source_name = :source)
+                ORDER BY
+                 (isbn = :code) DESC,
+                 isbn
+            ) as results
+        """,
+        countQuery = """
+            SELECT count(1) FROM books
+            WHERE
+             (isbn LIKE (:code || '%')
+             OR EXISTS (SELECT 1 FROM barcodes bc WHERE bc.isbn = books.isbn AND bc.value = :code))
+             AND (CAST(:source AS text) IS NULL OR source_name = :source)
+        """,
+    )
+    fun searchByCode(
+        @Param("code") code: String,
         @Param("source") source: String?,
         pageable: Pageable,
     ): Page<Book>

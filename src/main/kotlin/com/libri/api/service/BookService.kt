@@ -41,17 +41,26 @@ class BookService(
     ): Page<BookDTO> {
         val books =
             when {
-                !filter.isNullOrBlank() -> bookRepository.searchByTitle(filter, source, pageable)
+                !filter.isNullOrBlank() -> searchBooks(filter.trim(), source, pageable)
                 !source.isNullOrBlank() -> bookRepository.findBySourceName(source, pageable)
                 else -> bookRepository.findAll(pageable)
             }
 
         val isbns = books.content.map { it.isbn }
-        val barcodesByIsbn =
-            barcodeRepository
-                .findAllByIsbnIn(isbns)
-                .groupBy { it.isbn }
+        val barcodesByIsbn = barcodeRepository.findAllByIsbnIn(isbns).groupBy { it.isbn }
         return books.map { toDTO(it, barcodesByIsbn[it.isbn]) }
+    }
+
+    private fun searchBooks(
+        query: String,
+        source: String?,
+        pageable: Pageable,
+    ): Page<Book> {
+        if (CODE_QUERY.matches(query)) {
+            val byCode = bookRepository.searchByCode(query.replace("-", ""), source, pageable)
+            if (byCode.hasContent()) return byCode
+        }
+        return bookRepository.search(query, source, pageable)
     }
 
     fun getByCode(code: String): BookDTO? {
@@ -242,3 +251,5 @@ class BookService(
             type = type,
         )
 }
+
+private val CODE_QUERY = Regex("[0-9Xx-]{4,}")
