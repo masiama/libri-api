@@ -1,7 +1,9 @@
 package com.libri.api.controller
 
 import com.libri.api.config.ImageSide
+import com.libri.api.dto.AuthorSuggestionDTO
 import com.libri.api.dto.BookDTO
+import com.libri.api.service.AuthorSuggestionService
 import com.libri.api.service.BookService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
@@ -70,7 +72,15 @@ private fun extraImages(
 @RequestMapping("/api/v1/admin/books", produces = [MediaType.APPLICATION_JSON_VALUE])
 class AdminBookController(
     private val bookService: BookService,
+    private val authorSuggestionService: AuthorSuggestionService,
 ) {
+    @Operation(operationId = "listAuthorSuggestions")
+    @GetMapping("/authors")
+    fun listAuthors(
+        @RequestParam(defaultValue = "") q: String,
+        @RequestParam(defaultValue = "10") limit: Int,
+    ): List<AuthorSuggestionDTO> = authorSuggestionService.search(q, limit.coerceIn(1, 50))
+
     @Operation(operationId = "createBook")
     @ApiResponses(
         ApiResponse(responseCode = "200"),

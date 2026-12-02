@@ -734,6 +734,50 @@
         }
       }
     },
+    "/api/v1/admin/books/authors": {
+      "get": {
+        "tags": [
+          "admin-book-controller"
+        ],
+        "operationId": "listAuthorSuggestions",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuthorSuggestionDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/purgatory/{id}": {
       "delete": {
         "tags": [
@@ -1201,6 +1245,22 @@
         "required": [
           "content",
           "page"
+        ]
+      },
+      "AuthorSuggestionDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "count",
+          "name"
         ]
       },
       "PurgatoryBulkDeleteRequest": {
