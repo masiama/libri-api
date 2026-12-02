@@ -93,16 +93,14 @@ class BookService(
         image: MultipartFile?,
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
     ): BookDTO? {
-        if (!bookRepository.existsById(isbn)) {
-            return null
-        }
+        val existing = bookRepository.findByIdOrNull(isbn) ?: return null
 
         if (image != null && !image.isEmpty) {
             storageService.storeTransactional(isbn, image)
         }
         storeExtraImages(isbn, extraImages)
 
-        val updatedBook = newBook.copy(isbn = isbn).toEntity()
+        val updatedBook = newBook.copy(isbn = isbn).toEntity(existing.verified)
         val saved = bookRepository.save(updatedBook)
 
         barcodeRepository.deleteAllByIsbn(isbn)

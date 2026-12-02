@@ -55,7 +55,7 @@ class PurgatoryService(
 
         if (existing != null) {
             val existingPriority = sourcePriorities[existing.sourceName] ?: Short.MAX_VALUE
-            if (incomingPriority <= existingPriority) {
+            if (!existing.verified && incomingPriority <= existingPriority) {
                 bookRepository.save(purgatoryBook.toBook(existing.isbn))
             }
         } else {

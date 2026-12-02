@@ -23,6 +23,8 @@ class Book(
     val url: String,
     @Column(name = "source_name", nullable = false)
     val sourceName: String,
+    @Column(nullable = false)
+    val verified: Boolean = false,
 ) {
-    fun toDTO(barcodes: List<BarcodeDTO>) = BookDTO(isbn, title, authors, url, sourceName, barcodes)
+    fun toDTO(barcodes: List<BarcodeDTO>) = BookDTO(isbn, title, authors, url, sourceName, barcodes, verified)
 }

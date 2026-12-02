@@ -106,7 +106,8 @@ class BookBatchRepository(
                 authors = EXCLUDED.authors,
                 url = EXCLUDED.url,
                 source_name = EXCLUDED.source_name
-            WHERE (SELECT priority FROM sources WHERE name = EXCLUDED.source_name)
+            WHERE NOT books.verified
+                AND (SELECT priority FROM sources WHERE name = EXCLUDED.source_name)
                 <= (SELECT priority FROM sources WHERE name = books.source_name)
         """
 

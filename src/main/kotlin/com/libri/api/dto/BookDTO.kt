@@ -10,8 +10,10 @@ data class BookDTO(
     val url: String,
     val sourceName: String,
     val barcodes: List<BarcodeDTO>,
+    // Null on input means "leave unchanged" (false for new books).
+    val verified: Boolean? = null,
 ) {
-    fun toEntity() = Book(isbn, title, authors, url, sourceName)
+    fun toEntity(current: Boolean = false) = Book(isbn, title, authors, url, sourceName, verified ?: current)
 
     fun toPurgatoryEntity() =
         PurgatoryBook(

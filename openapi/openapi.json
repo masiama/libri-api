@@ -806,6 +806,12 @@
             "items": {
               "$ref": "#/components/schemas/BarcodeDTO"
             }
+          },
+          "verified": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
@@ -814,7 +820,8 @@
           "isbn",
           "sourceName",
           "title",
-          "url"
+          "url",
+          "verified"
         ]
       },
       "PurgatoryApproveRequest": {
