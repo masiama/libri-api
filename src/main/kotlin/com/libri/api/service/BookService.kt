@@ -38,12 +38,24 @@ class BookService(
         pageable: Pageable,
         filter: String?,
         source: String?,
+        verified: Boolean?,
     ): Page<BookDTO> {
+        val sourceFilter = source?.takeIf { it.isNotBlank() }
         val books =
-            when {
-                !filter.isNullOrBlank() -> searchBooks(filter.trim(), source, pageable)
-                !source.isNullOrBlank() -> bookRepository.findBySourceName(source, pageable)
-                else -> bookRepository.findAll(pageable)
+            if (!filter.isNullOrBlank()) {
+                searchBooks(filter.trim(), sourceFilter, verified, pageable)
+            } else {
+                bookRepository.findAll(
+                    { root, _, cb ->
+                        cb.and(
+                            *listOfNotNull(
+                                sourceFilter?.let { cb.equal(root.get<String>("sourceName"), it) },
+                                verified?.let { cb.equal(root.get<Boolean>("verified"), it) },
+                            ).toTypedArray(),
+                        )
+                    },
+                    pageable,
+                )
             }
 
         val isbns = books.content.map { it.isbn }
@@ -54,13 +66,24 @@ class BookService(
     private fun searchBooks(
         query: String,
         source: String?,
+        verified: Boolean?,
         pageable: Pageable,
     ): Page<Book> {
         if (CODE_QUERY.matches(query)) {
-            val byCode = bookRepository.searchByCode(query.replace("-", ""), source, pageable)
+            val byCode = bookRepository.searchByCode(query.replace("-", ""), source, verified, pageable)
             if (byCode.hasContent()) return byCode
         }
-        return bookRepository.search(query, source, pageable)
+        return bookRepository.search(query, source, verified, pageable)
+    }
+
+    @Transactional
+    fun setVerified(
+        isbn: String,
+        verified: Boolean,
+    ): BookDTO? {
+        val book = bookRepository.findByIdOrNull(isbn) ?: return null
+        book.verified = verified
+        return toDTO(book)
     }
 
     fun getByCode(code: String): BookDTO? {

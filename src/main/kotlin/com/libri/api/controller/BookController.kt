@@ -14,6 +14,7 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -28,6 +29,10 @@ data class BookBatchDeleteRequest(
     val isbns: List<String>,
 )
 
+data class BookVerifiedRequest(
+    val verified: Boolean,
+)
+
 @RestController
 @RequestMapping("/api/v1/books", produces = [MediaType.APPLICATION_JSON_VALUE])
 class BookController(
@@ -38,8 +43,9 @@ class BookController(
     fun list(
         @RequestParam(required = false) filter: String?,
         @RequestParam(required = false) source: String?,
+        @RequestParam(required = false) verified: Boolean?,
         @ParameterObject pageable: Pageable,
-    ): Page<BookDTO> = bookService.list(pageable, filter, source)
+    ): Page<BookDTO> = bookService.list(pageable, filter, source, verified)
 
     @Operation(operationId = "getBookByIsbn")
     @ApiResponses(
@@ -95,6 +101,20 @@ class AdminBookController(
         @RequestPart("spine", required = false) spine: MultipartFile?,
     ): ResponseEntity<BookDTO> =
         bookService.updateBook(isbn, newBook, image, extraImages(back, spine))?.let {
+            ResponseEntity.ok(it)
+        } ?: ResponseEntity.notFound().build()
+
+    @Operation(operationId = "setBookVerified")
+    @ApiResponses(
+        ApiResponse(responseCode = "200"),
+        ApiResponse(responseCode = "404", content = [Content()]),
+    )
+    @PatchMapping("/{isbn}/verified")
+    fun setVerified(
+        @PathVariable isbn: String,
+        @RequestBody request: BookVerifiedRequest,
+    ): ResponseEntity<BookDTO> =
+        bookService.setVerified(isbn, request.verified)?.let {
             ResponseEntity.ok(it)
         } ?: ResponseEntity.notFound().build()
 
