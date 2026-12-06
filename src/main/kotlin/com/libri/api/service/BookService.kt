@@ -117,9 +117,7 @@ class BookService(
         val saved = bookRepository.save(updatedBook)
 
         barcodeRepository.deleteAllByIsbn(isbn)
-        barcodeRepository.saveAll(
-            newBook.barcodes.map { it.toEntity(newBook.isbn, newBook.sourceName) },
-        )
+        saveBarcodes(newBook.copy(isbn = isbn))
 
         return toDTO(saved)
     }
@@ -136,7 +134,16 @@ class BookService(
 
         storageService.storeTransactional(newBook.isbn, image)
         storeExtraImages(newBook.isbn, extraImages)
-        return toDTO(bookRepository.save(newBook.toEntity()))
+        val saved = bookRepository.save(newBook.toEntity())
+        saveBarcodes(newBook)
+        return toDTO(saved)
+    }
+
+    private fun saveBarcodes(book: BookDTO) {
+        val isbnBarcode = BarcodeDTO(book.isbn, "isbn")
+        barcodeRepository.saveAll(
+            (book.barcodes + isbnBarcode).distinct().map { it.toEntity(book.isbn, book.sourceName) },
+        )
     }
 
     private fun storeExtraImages(
