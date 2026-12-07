@@ -11,6 +11,49 @@
     }
   ],
   "paths": {
+    "/api/v1/me/books/{code}": {
+      "put": {
+        "tags": [
+          "user-book-controller"
+        ],
+        "operationId": "addMyBook",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/admin/books/{isbn}": {
       "put": {
         "tags": [
@@ -404,6 +447,62 @@
         }
       }
     },
+    "/api/v1/me/books": {
+      "get": {
+        "tags": [
+          "user-book-controller"
+        ],
+        "operationId": "listMyBooks",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelBookDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/images/{isbn}.jpg": {
       "get": {
         "tags": [
@@ -731,6 +830,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/me/books/{isbn}": {
+      "delete": {
+        "tags": [
+          "user-book-controller"
+        ],
+        "operationId": "removeMyBook",
+        "parameters": [
+          {
+            "name": "isbn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }

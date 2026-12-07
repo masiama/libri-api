@@ -58,10 +58,17 @@ class BookService(
                 )
             }
 
-        val isbns = books.content.map { it.isbn }
-        val barcodesByIsbn = barcodeRepository.findAllByIsbnIn(isbns).groupBy { it.isbn }
-        return books.map { toDTO(it, barcodesByIsbn[it.isbn]) }
+        val barcodesByIsbn = barcodesByIsbn(books.content.map { it.isbn })
+        return books.map { toDTO(it, barcodesByIsbn[it.isbn].orEmpty()) }
     }
+
+    fun getByIsbns(isbns: List<String>): List<BookDTO> {
+        val books = bookRepository.findAllById(isbns).associateBy { it.isbn }
+        val barcodesByIsbn = barcodesByIsbn(isbns)
+        return isbns.mapNotNull { isbn -> books[isbn]?.let { toDTO(it, barcodesByIsbn[isbn].orEmpty()) } }
+    }
+
+    private fun barcodesByIsbn(isbns: List<String>) = barcodeRepository.findAllByIsbnIn(isbns).groupBy { it.isbn }
 
     private fun searchBooks(
         query: String,
