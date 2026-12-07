@@ -114,7 +114,7 @@ Authorization: Bearer <token>
 The user's role comes from the `role` claim in the JWT: `admin` or `editor`.
 Admin implies editor.
 
-- `editor`: everything under `/api/v1/admin/books` (create, edit, delete).
+- `editor`: everything under `/api/v1/admin/books` (list, create, edit, delete).
 - `admin`: also the crawler and purgatory endpoints.
 
 Set this in Clerk dashboard → Users → select user → Public metadata:
@@ -136,12 +136,16 @@ Set this in Clerk dashboard → Users → select user → Public metadata:
 
 ### Authenticated
 
-- `GET /api/v1/books`
-- `GET /api/v1/books/{code}`
+- `GET /api/v1/books?q=` (up to 10 matches, each with `owned`)
+- `GET /api/v1/books/{code}` (book with `owned`)
+- `GET /api/v1/me/books`
+- `PUT /api/v1/me/books/{code}`
+- `DELETE /api/v1/me/books/{isbn}`
 - `GET /api/v1/sources`
 
 ### Admin
 
+- `GET /api/v1/admin/books`
 - `POST /api/v1/admin/books`
 - `PUT /api/v1/admin/books/{isbn}`
 - `DELETE /api/v1/admin/books/{isbn}`

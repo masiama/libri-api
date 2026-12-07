@@ -35,6 +35,21 @@ class UserBookRepository(
             .query(Long::class.java)
             .single()
 
+    fun findOwned(
+        userId: String,
+        isbns: List<String>,
+    ): Set<String> {
+        if (isbns.isEmpty()) return emptySet()
+        return jdbc
+            .sql("SELECT isbn FROM user_books WHERE user_id = :userId AND isbn IN (:isbns)")
+            .param("userId", userId)
+            .param("isbns", isbns)
+            .query(String::class.java)
+            .list()
+            .filterNotNull()
+            .toSet()
+    }
+
     fun insert(
         userId: String,
         isbn: String,

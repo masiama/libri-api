@@ -3,8 +3,10 @@ package com.libri.api.controller
 import com.libri.api.config.ImageSide
 import com.libri.api.dto.AuthorSuggestionDTO
 import com.libri.api.dto.BookDTO
+import com.libri.api.dto.OwnedBookDTO
 import com.libri.api.service.AuthorSuggestionService
 import com.libri.api.service.BookService
+import com.libri.api.service.UserBookService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
+import java.security.Principal
 
 data class BookBatchDeleteRequest(
     val isbns: List<String>,
@@ -33,16 +36,14 @@ data class BookBatchDeleteRequest(
 @RestController
 @RequestMapping("/api/v1/books", produces = [MediaType.APPLICATION_JSON_VALUE])
 class BookController(
-    private val bookService: BookService,
+    private val userBookService: UserBookService,
 ) {
-    @Operation(operationId = "listBooks")
+    @Operation(operationId = "searchBooks")
     @GetMapping
-    fun list(
-        @RequestParam(required = false) filter: String?,
-        @RequestParam(required = false) source: String?,
-        @RequestParam(required = false) verified: Boolean?,
-        @ParameterObject pageable: Pageable,
-    ): Page<BookDTO> = bookService.list(pageable, filter, source, verified)
+    fun search(
+        principal: Principal,
+        @RequestParam q: String,
+    ): List<OwnedBookDTO> = userBookService.search(principal.name, q)
 
     @Operation(operationId = "getBookByIsbn")
     @ApiResponses(
@@ -51,9 +52,10 @@ class BookController(
     )
     @GetMapping("/{code}")
     fun getByIsbn(
+        principal: Principal,
         @PathVariable code: String,
-    ): ResponseEntity<BookDTO> =
-        bookService.getByCode(code)?.let {
+    ): ResponseEntity<OwnedBookDTO> =
+        userBookService.lookup(principal.name, code)?.let {
             ResponseEntity.ok(it)
         } ?: ResponseEntity.notFound().build()
 }
@@ -69,6 +71,15 @@ class AdminBookController(
     private val bookService: BookService,
     private val authorSuggestionService: AuthorSuggestionService,
 ) {
+    @Operation(operationId = "listBooks")
+    @GetMapping
+    fun list(
+        @RequestParam(required = false) filter: String?,
+        @RequestParam(required = false) source: String?,
+        @RequestParam(required = false) verified: Boolean?,
+        @ParameterObject pageable: Pageable,
+    ): Page<BookDTO> = bookService.list(pageable, filter, source, verified)
+
     @Operation(operationId = "listAuthorSuggestions")
     @GetMapping("/authors")
     fun listAuthors(
