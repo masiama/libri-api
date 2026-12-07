@@ -8,6 +8,8 @@ spring:
     hikari:
       maximum-pool-size: 50
       minimum-idle: 10
+      # 0.41: the default 0.6 misses most typos, 0.4 lets any shared two-letter start match.
+      connection-init-sql: SET pg_trgm.word_similarity_threshold = 0.41
   jpa:
     hibernate:
       ddl-auto: validate

@@ -3,9 +3,9 @@ package com.libri.api.repository
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Component
 
-@Repository
+@Component
 class UserBookRepository(
     private val jdbc: JdbcClient,
 ) {

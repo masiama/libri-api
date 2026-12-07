@@ -22,40 +22,6 @@ interface BookRepository :
             SELECT * FROM (
                 SELECT *, source_name AS "sourcename" FROM books
                 WHERE
-                 (title ILIKE (:query || '%')
-                 OR title ILIKE ('% ' || :query || '%')
-                 OR title % :query
-                 OR authors_text ILIKE ('%' || :query || '%'))
-                 AND (CAST(:source AS text) IS NULL OR source_name = :source)
-                 AND (CAST(:verified AS boolean) IS NULL OR verified = CAST(:verified AS boolean))
-                ORDER BY
-                 (title ILIKE (:query || '%')) DESC,
-                 similarity(title, :query) DESC
-            ) as results
-        """,
-        countQuery = """
-            SELECT count(1) FROM books
-            WHERE
-             (title ILIKE (:query || '%')
-             OR title ILIKE ('% ' || :query || '%')
-             OR title % :query
-             OR authors_text ILIKE ('%' || :query || '%'))
-             AND (CAST(:source AS text) IS NULL OR source_name = :source)
-             AND (CAST(:verified AS boolean) IS NULL OR verified = CAST(:verified AS boolean))
-        """,
-    )
-    fun search(
-        @Param("query") query: String,
-        @Param("source") source: String?,
-        @Param("verified") verified: Boolean?,
-        pageable: Pageable,
-    ): Page<Book>
-
-    @NativeQuery(
-        """
-            SELECT * FROM (
-                SELECT *, source_name AS "sourcename" FROM books
-                WHERE
                  (isbn LIKE (:code || '%')
                  OR EXISTS (SELECT 1 FROM barcodes bc WHERE bc.isbn = books.isbn AND bc.value = :code))
                  AND (CAST(:source AS text) IS NULL OR source_name = :source)

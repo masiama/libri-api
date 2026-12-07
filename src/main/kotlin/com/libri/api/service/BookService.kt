@@ -11,12 +11,15 @@ import com.libri.api.repository.BarcodeValueRow
 import com.libri.api.repository.BookBarcodeReplacement
 import com.libri.api.repository.BookBatchRepository
 import com.libri.api.repository.BookRepository
+import com.libri.api.repository.BookSearchRepository
 import com.libri.api.repository.PurgatoryBarcodeReplacement
 import com.libri.api.repository.PurgatoryBatchRepository
 import com.libri.api.util.IsbnValidator
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
+import org.springframework.data.support.PageableExecutionUtils
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
@@ -29,6 +32,7 @@ class BookService(
     private val bookRepository: BookRepository,
     private val barcodeRepository: BarcodeRepository,
     private val bookBatchRepository: BookBatchRepository,
+    private val bookSearchRepository: BookSearchRepository,
     private val purgatoryBatchRepository: PurgatoryBatchRepository,
     private val storageService: StorageService,
     private val storageConfig: StorageConfig,
@@ -41,23 +45,31 @@ class BookService(
         verified: Boolean?,
     ): Page<BookDTO> {
         val sourceFilter = source?.takeIf { it.isNotBlank() }
-        val books =
-            if (!filter.isNullOrBlank()) {
-                searchBooks(filter.trim(), sourceFilter, verified, pageable)
-            } else {
-                bookRepository.findAll(
-                    { root, _, cb ->
-                        cb.and(
-                            *listOfNotNull(
-                                sourceFilter?.let { cb.equal(root.get<String>("sourceName"), it) },
-                                verified?.let { cb.equal(root.get<Boolean>("verified"), it) },
-                            ).toTypedArray(),
-                        )
-                    },
-                    pageable,
-                )
+        val query = filter?.trim()
+        if (!query.isNullOrEmpty()) {
+            searchByCode(query, sourceFilter, verified, pageable)?.let { return toDTOPage(it) }
+            val isbns = bookSearchRepository.findIsbns(query, sourceFilter, verified, pageable)
+            return PageableExecutionUtils.getPage(getByIsbns(isbns), pageable) {
+                bookSearchRepository.count(query, sourceFilter, verified)
             }
+        }
 
+        return toDTOPage(
+            bookRepository.findAll(
+                { root, _, cb ->
+                    cb.and(
+                        *listOfNotNull(
+                            sourceFilter?.let { cb.equal(root.get<String>("sourceName"), it) },
+                            verified?.let { cb.equal(root.get<Boolean>("verified"), it) },
+                        ).toTypedArray(),
+                    )
+                },
+                pageable,
+            ),
+        )
+    }
+
+    private fun toDTOPage(books: Page<Book>): Page<BookDTO> {
         val barcodesByIsbn = barcodesByIsbn(books.content.map { it.isbn })
         return books.map { toDTO(it, barcodesByIsbn[it.isbn].orEmpty()) }
     }
@@ -70,17 +82,24 @@ class BookService(
 
     private fun barcodesByIsbn(isbns: List<String>) = barcodeRepository.findAllByIsbnIn(isbns).groupBy { it.isbn }
 
-    private fun searchBooks(
+    fun search(
+        query: String,
+        limit: Int,
+    ): List<BookDTO> {
+        val trimmed = query.trim()
+        val pageable = PageRequest.of(0, limit)
+        val byCode = searchByCode(trimmed, null, null, pageable)?.content?.map { it.isbn }
+        return getByIsbns(byCode ?: bookSearchRepository.findIsbns(trimmed, null, null, pageable))
+    }
+
+    private fun searchByCode(
         query: String,
         source: String?,
         verified: Boolean?,
         pageable: Pageable,
-    ): Page<Book> {
-        if (CODE_QUERY.matches(query)) {
-            val byCode = bookRepository.searchByCode(query.replace("-", ""), source, verified, pageable)
-            if (byCode.hasContent()) return byCode
-        }
-        return bookRepository.search(query, source, verified, pageable)
+    ): Page<Book>? {
+        if (!CODE_QUERY.matches(query)) return null
+        return bookRepository.searchByCode(query.replace("-", ""), source, verified, pageable).takeIf { it.hasContent() }
     }
 
     fun getByCode(code: String): BookDTO? {

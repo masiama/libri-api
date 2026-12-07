@@ -5,7 +5,6 @@ import com.libri.api.dto.OwnedBookDTO
 import com.libri.api.repository.UserBookRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
-import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 
@@ -27,7 +26,7 @@ class UserBookService(
         query: String,
     ): List<OwnedBookDTO> {
         if (query.isBlank()) return emptyList()
-        val books = bookService.list(PageRequest.of(0, SEARCH_LIMIT), query, null, null).content
+        val books = bookService.search(query, SEARCH_LIMIT)
         return markOwned(userId, books)
     }
 
