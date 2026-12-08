@@ -52,8 +52,9 @@ class PurgatoryController(
         @PathVariable id: Long,
         @RequestBody request: PurgatoryApproveRequest,
     ): ResponseEntity<PurgatoryBookDTO> {
-        if (!IsbnValidator.isValid(request.isbn)) return ResponseEntity.badRequest().build()
-        return purgatoryService.approve(id, request.isbn)?.let {
+        val isbn = IsbnValidator.normalize(request.isbn)
+        if (!IsbnValidator.isValid(isbn)) return ResponseEntity.badRequest().build()
+        return purgatoryService.approve(id, isbn)?.let {
             ResponseEntity.ok(it)
         } ?: ResponseEntity.notFound().build()
     }

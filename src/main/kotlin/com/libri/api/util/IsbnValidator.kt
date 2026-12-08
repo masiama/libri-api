@@ -1,6 +1,8 @@
 package com.libri.api.util
 
 object IsbnValidator {
+    fun normalize(isbn: String) = isbn.filterNot { it == '-' || it.isWhitespace() }.uppercase()
+
     fun isValid(isbn: String) =
         when (isbn.length) {
             10 -> isValidIsbn10(isbn)
@@ -21,7 +23,8 @@ object IsbnValidator {
     }
 
     private fun isValidIsbn10(isbn: String): Boolean =
-        isbn.all { it.isDigit() } && isbn10Check(isbn.dropLast(1)) == isbn.last().digitToInt()
+        isbn.dropLast(1).all { it.isDigit() } &&
+            isbn10Check(isbn.dropLast(1)) == if (isbn.last() == 'X') 10 else isbn.last().digitToIntOrNull()
 
     private fun isValidIsbn13(isbn: String): Boolean =
         isbn.all { it.isDigit() } && isbn13Check(isbn.dropLast(1)) == isbn.last().digitToInt()

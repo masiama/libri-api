@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.NativeQuery
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -16,6 +17,13 @@ interface BookRepository :
     JpaSpecificationExecutor<Book> {
     @Query("select b.url from Book b")
     fun findAllUrls(): List<String>
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @NativeQuery("UPDATE books SET isbn = :newIsbn WHERE isbn = :isbn")
+    fun changeIsbn(
+        @Param("isbn") isbn: String,
+        @Param("newIsbn") newIsbn: String,
+    )
 
     @NativeQuery(
         """

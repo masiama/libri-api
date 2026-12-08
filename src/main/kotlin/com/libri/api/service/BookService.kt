@@ -20,11 +20,13 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.data.support.PageableExecutionUtils
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile
+import org.springframework.web.server.ResponseStatusException
 import java.io.File
 
 @Service
@@ -99,7 +101,9 @@ class BookService(
         pageable: Pageable,
     ): Page<Book>? {
         if (!CODE_QUERY.matches(query)) return null
-        return bookRepository.searchByCode(query.replace("-", ""), source, verified, pageable).takeIf { it.hasContent() }
+        return bookRepository
+            .searchByCode(query.replace("-", ""), source, verified, pageable)
+            .takeIf { it.hasContent() }
     }
 
     fun getByCode(code: String): BookDTO? {
@@ -133,17 +137,27 @@ class BookService(
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
     ): BookDTO? {
         val existing = bookRepository.findByIdOrNull(isbn) ?: return null
+        val newIsbn = if (newBook.isbn == isbn) isbn else validIsbn(newBook.isbn)
+        var book = newBook.copy(isbn = newIsbn)
+
+        if (newIsbn != isbn) {
+            if (bookRepository.existsById(newIsbn)) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Another book already has ISBN $newIsbn")
+            }
+            bookRepository.changeIsbn(isbn, newIsbn)
+            storageService.moveTransactional(isbn, newIsbn)
+            book = book.copy(barcodes = book.barcodes.filterNot { it.value == isbn })
+        }
 
         if (image != null && !image.isEmpty) {
-            storageService.storeTransactional(isbn, image)
+            storageService.storeTransactional(newIsbn, image)
         }
-        storeExtraImages(isbn, extraImages)
+        storeExtraImages(newIsbn, extraImages)
 
-        val updatedBook = newBook.copy(isbn = isbn).toEntity(existing.verified)
-        val saved = bookRepository.save(updatedBook)
+        val saved = bookRepository.save(book.toEntity(existing.verified))
 
-        barcodeRepository.deleteAllByIsbn(isbn)
-        saveBarcodes(newBook.copy(isbn = isbn))
+        barcodeRepository.deleteAllByIsbn(newIsbn)
+        saveBarcodes(book)
 
         return toDTO(saved)
     }
@@ -154,21 +168,30 @@ class BookService(
         image: MultipartFile,
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
     ): BookDTO? {
-        if (bookRepository.existsById(newBook.isbn) || image.isEmpty) {
+        val book = newBook.copy(isbn = validIsbn(newBook.isbn))
+        if (bookRepository.existsById(book.isbn) || image.isEmpty) {
             return null
         }
 
-        storageService.storeTransactional(newBook.isbn, image)
-        storeExtraImages(newBook.isbn, extraImages)
-        val saved = bookRepository.save(newBook.toEntity())
-        saveBarcodes(newBook)
+        storageService.storeTransactional(book.isbn, image)
+        storeExtraImages(book.isbn, extraImages)
+        val saved = bookRepository.save(book.toEntity())
+        saveBarcodes(book)
         return toDTO(saved)
+    }
+
+    private fun validIsbn(input: String): String {
+        val isbn = IsbnValidator.normalize(input)
+        require(IsbnValidator.isValid(isbn)) { "Invalid ISBN: $input" }
+        return isbn
     }
 
     private fun saveBarcodes(book: BookDTO) {
         val isbnBarcode = BarcodeDTO(book.isbn, "isbn")
+        val barcodes =
+            book.barcodes.map { if (it.type == "isbn") it.copy(value = IsbnValidator.normalize(it.value)) else it }
         barcodeRepository.saveAll(
-            (book.barcodes + isbnBarcode).distinct().map { it.toEntity(book.isbn, book.sourceName) },
+            (barcodes + isbnBarcode).distinct().map { it.toEntity(book.isbn, book.sourceName) },
         )
     }
 

@@ -91,6 +91,7 @@ class AdminBookController(
     @ApiResponses(
         ApiResponse(responseCode = "200"),
         ApiResponse(responseCode = "404", content = [Content()]),
+        ApiResponse(responseCode = "400", content = [Content()]),
     )
     @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun createBook(
@@ -107,6 +108,8 @@ class AdminBookController(
     @ApiResponses(
         ApiResponse(responseCode = "200"),
         ApiResponse(responseCode = "404", content = [Content()]),
+        ApiResponse(responseCode = "400", content = [Content()]),
+        ApiResponse(responseCode = "409", content = [Content()]),
     )
     @PutMapping("/{isbn}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun updateBook(

@@ -3,11 +3,14 @@ package com.libri.api.service
 import com.libri.api.config.ImageSide
 import com.libri.api.config.StorageConfig
 import com.libri.api.exception.ImageNotFoundException
+import org.springframework.core.Ordered
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 @Service
 class StorageService(
@@ -70,6 +73,23 @@ class StorageService(
         }
     }
 
+    fun moveTransactional(
+        fromIsbn: String,
+        toIsbn: String,
+    ) {
+        ImageSide.entries.forEach { side ->
+            val source = storageConfig.resolveImagePath(fromIsbn, side)
+            if (!source.exists()) return@forEach
+
+            val destination = storageConfig.resolveImagePath(toIsbn, side)
+            destination.parentFile.mkdirs()
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+
+            registerRollback(source, destination.readBytes(), Ordered.LOWEST_PRECEDENCE)
+            registerRollback(destination, null, Ordered.LOWEST_PRECEDENCE)
+        }
+    }
+
     private fun storeInternal(
         destination: File,
         file: MultipartFile,
@@ -100,6 +120,7 @@ class StorageService(
     private fun registerRollback(
         destination: File,
         previousContents: ByteArray?,
+        order: Int = 0,
     ) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return
@@ -107,6 +128,8 @@ class StorageService(
 
         TransactionSynchronizationManager.registerSynchronization(
             object : TransactionSynchronization {
+                override fun getOrder() = order
+
                 override fun afterCompletion(status: Int) {
                     if (status != TransactionSynchronization.STATUS_ROLLED_BACK) return
 
