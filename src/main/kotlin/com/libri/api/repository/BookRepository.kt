@@ -54,4 +54,23 @@ interface BookRepository :
         @Param("verified") verified: Boolean?,
         pageable: Pageable,
     ): Page<Book>
+
+    @NativeQuery(
+        """
+            SELECT series AS name, count(*) AS cnt FROM books
+            WHERE series IS NOT NULL AND strpos(lower(series), lower(:q)) > 0
+            GROUP BY series
+            ORDER BY strpos(lower(series), lower(:q)) = 1 DESC, cnt DESC, series
+            LIMIT :limit
+        """,
+    )
+    fun findSeriesSuggestions(
+        @Param("q") q: String,
+        @Param("limit") limit: Int,
+    ): List<SeriesCount>
+}
+
+interface SeriesCount {
+    val name: String
+    val cnt: Long
 }

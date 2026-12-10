@@ -4,6 +4,7 @@ import com.libri.api.config.ImageSide
 import com.libri.api.config.StorageConfig
 import com.libri.api.dto.BarcodeDTO
 import com.libri.api.dto.BookDTO
+import com.libri.api.dto.SuggestionDTO
 import com.libri.api.entity.Barcode
 import com.libri.api.entity.Book
 import com.libri.api.repository.BarcodeRepository
@@ -115,6 +116,11 @@ class BookService(
         val barcode = barcodeRepository.findFirstByValue(code) ?: return null
         return bookRepository.findByIdOrNull(barcode.isbn)?.let { toDTO(it) }
     }
+
+    fun seriesSuggestions(
+        query: String,
+        limit: Int,
+    ) = bookRepository.findSeriesSuggestions(query, limit).map { SuggestionDTO(it.name, it.cnt.toInt()) }
 
     @Transactional
     fun upsertBatch(books: List<BookDTO>) {

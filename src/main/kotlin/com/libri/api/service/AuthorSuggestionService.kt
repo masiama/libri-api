@@ -1,6 +1,6 @@
 package com.libri.api.service
 
-import com.libri.api.dto.AuthorSuggestionDTO
+import com.libri.api.dto.SuggestionDTO
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.event.EventListener
@@ -17,7 +17,7 @@ class AuthorSuggestionService(
     fun search(
         query: String,
         limit: Int,
-    ): List<AuthorSuggestionDTO> =
+    ): List<SuggestionDTO> =
         jdbcTemplate.query(
             """
                 SELECT s.name, s.cnt
@@ -33,7 +33,7 @@ class AuthorSuggestionService(
                     similarity(s.key, p.q) DESC, s.cnt DESC, s.name
                 LIMIT ?
             """,
-            { rs, _ -> AuthorSuggestionDTO(rs.getString("name"), rs.getInt("cnt")) },
+            { rs, _ -> SuggestionDTO(rs.getString("name"), rs.getInt("cnt")) },
             query.trim(),
             limit,
         )

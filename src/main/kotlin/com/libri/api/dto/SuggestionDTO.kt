@@ -1,6 +1,6 @@
 package com.libri.api.dto
 
-data class AuthorSuggestionDTO(
+data class SuggestionDTO(
     val name: String,
     val count: Int,
 )
