@@ -125,8 +125,13 @@ class BookSearchRepository(
             return "GREATEST($similarity, CASE WHEN ${swapped(i).joinToString(" OR ")} THEN 0.9 ELSE 0 END)"
         }
 
+        private val inSeries =
+            "regexp_replace(translate(lower(series), 'ё', 'е'), '[^[:alnum:]]+', ' ', 'g') ~ ('\\m' || :phrase || '\\M')"
+
         val relevance =
             listOfNotNull(
+                "CASE WHEN $inSeries THEN series END",
+                "CASE WHEN $inSeries THEN series_index END",
                 "(search_text LIKE :prefix) DESC",
                 (
                     (if (fuzzy) longWords.indices.map(::score) else emptyList()) +
