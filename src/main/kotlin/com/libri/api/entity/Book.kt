@@ -8,6 +8,7 @@ import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import java.math.BigDecimal
 
 @Entity
 @Table(name = "books")
@@ -25,6 +26,9 @@ class Book(
     val sourceName: String,
     @Column(nullable = false)
     var verified: Boolean = false,
+    val series: String? = null,
+    @Column(name = "series_index", precision = 5, scale = 1)
+    val seriesIndex: BigDecimal? = null,
 ) {
-    fun toDTO(barcodes: List<BarcodeDTO>) = BookDTO(isbn, title, authors, url, sourceName, barcodes, verified)
+    fun toDTO(barcodes: List<BarcodeDTO>) = BookDTO(isbn, title, authors, url, sourceName, barcodes, verified, series, seriesIndex)
 }

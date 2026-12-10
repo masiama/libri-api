@@ -1026,12 +1026,26 @@
               "boolean",
               "null"
             ]
+          },
+          "series": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seriesIndex": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
           "authors",
           "barcodes",
           "isbn",
+          "series",
+          "seriesIndex",
           "sourceName",
           "title",
           "url",
