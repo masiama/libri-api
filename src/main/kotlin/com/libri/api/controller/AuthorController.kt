@@ -2,8 +2,11 @@ package com.libri.api.controller
 
 import com.libri.api.dto.ApprovedAuthorDTO
 import com.libri.api.dto.AuthorNameRequest
+import com.libri.api.dto.DetachAuthorResponse
 import com.libri.api.dto.MergeAuthorsRequest
 import com.libri.api.dto.MergeAuthorsResponse
+import com.libri.api.dto.RenameAuthorRequest
+import com.libri.api.dto.RenameAuthorResponse
 import com.libri.api.dto.UnapprovedAuthorDTO
 import com.libri.api.repository.AuthorRepository
 import com.libri.api.service.AuthorService
@@ -17,6 +20,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -64,4 +68,16 @@ class AuthorController(
     ) = MergeAuthorsResponse(
         authorService.merge(request.target, request.names, requireNotNull(jwt.subject) { "Token has no subject" }),
     )
+
+    @Operation(operationId = "detachAuthorAlias")
+    @DeleteMapping("/aliases")
+    fun detach(
+        @RequestParam name: String,
+    ): DetachAuthorResponse = authorService.detach(name)
+
+    @Operation(operationId = "renameAuthor")
+    @PatchMapping("/approved")
+    fun rename(
+        @RequestBody request: RenameAuthorRequest,
+    ) = RenameAuthorResponse(authorService.rename(request.name, request.newName))
 }

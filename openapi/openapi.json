@@ -625,6 +625,34 @@
             "description": "OK"
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "author-controller"
+        ],
+        "operationId": "renameAuthor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAuthorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenameAuthorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/sources": {
@@ -1219,6 +1247,36 @@
           }
         }
       }
+    },
+    "/api/v1/admin/authors/aliases": {
+      "delete": {
+        "tags": [
+          "author-controller"
+        ],
+        "operationId": "detachAuthorAlias",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetachAuthorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1413,6 +1471,33 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "RenameAuthorRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "newName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "newName"
+        ]
+      },
+      "RenameAuthorResponse": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "books"
         ]
       },
       "SourceDTO": {
@@ -1807,6 +1892,23 @@
         },
         "required": [
           "isbns"
+        ]
+      },
+      "DetachAuthorResponse": {
+        "type": "object",
+        "properties": {
+          "restored": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "restored",
+          "skipped"
         ]
       }
     }

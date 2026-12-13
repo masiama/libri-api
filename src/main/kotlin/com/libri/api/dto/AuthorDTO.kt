@@ -23,3 +23,17 @@ data class MergeAuthorsRequest(
 data class MergeAuthorsResponse(
     val books: Int,
 )
+
+data class RenameAuthorRequest(
+    val name: String,
+    val newName: String,
+)
+
+data class RenameAuthorResponse(
+    val books: Int,
+)
+
+data class DetachAuthorResponse(
+    val restored: Int,
+    val skipped: Int,
+)
