@@ -1146,6 +1146,36 @@
         }
       }
     },
+    "/api/v1/admin/authors/alias": {
+      "get": {
+        "tags": [
+          "author-controller"
+        ],
+        "operationId": "getAuthorAlias",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorAliasDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/books/{isbn}": {
       "delete": {
         "tags": [
@@ -1863,6 +1893,20 @@
         "required": [
           "content",
           "page"
+        ]
+      },
+      "AuthorAliasDTO": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "approved"
         ]
       },
       "PurgatoryBulkDeleteRequest": {

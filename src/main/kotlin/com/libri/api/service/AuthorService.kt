@@ -157,6 +157,15 @@ class AuthorService(
             .single()
     }
 
+    fun approvedNameFor(name: String): String? =
+        jdbc
+            .sql(
+                "SELECT ap.name FROM author_aliases al JOIN author_approved ap ON ap.key = al.approved_key WHERE al.key = author_key(:name)",
+            ).param("name", name)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+
     private fun checkName(name: String) {
         if (name.isBlank() || name.length > MAX_NAME) {
             fail(
@@ -167,13 +176,7 @@ class AuthorService(
     }
 
     private fun refuseAlias(name: String) {
-        jdbc
-            .sql(
-                "SELECT ap.name FROM author_aliases al JOIN author_approved ap ON ap.key = al.approved_key WHERE al.key = author_key(:name)",
-            ).param("name", name)
-            .query(String::class.java)
-            .optional()
-            .ifPresent { fail(HttpStatus.CONFLICT, "«$name» is already merged into «$it». Use «$it»") }
+        approvedNameFor(name)?.let { fail(HttpStatus.CONFLICT, "«$name» is already merged into «$it». Use «$it»") }
     }
 
     private fun lock() {

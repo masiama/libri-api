@@ -37,3 +37,7 @@ data class DetachAuthorResponse(
     val restored: Int,
     val skipped: Int,
 )
+
+data class AuthorAliasDTO(
+    val approved: String?,
+)

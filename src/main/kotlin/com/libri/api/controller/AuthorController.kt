@@ -1,6 +1,7 @@
 package com.libri.api.controller
 
 import com.libri.api.dto.ApprovedAuthorDTO
+import com.libri.api.dto.AuthorAliasDTO
 import com.libri.api.dto.AuthorNameRequest
 import com.libri.api.dto.DetachAuthorResponse
 import com.libri.api.dto.MergeAuthorsRequest
@@ -80,4 +81,10 @@ class AuthorController(
     fun rename(
         @RequestBody request: RenameAuthorRequest,
     ) = RenameAuthorResponse(authorService.rename(request.name, request.newName))
+
+    @Operation(operationId = "getAuthorAlias")
+    @GetMapping("/alias")
+    fun alias(
+        @RequestParam name: String,
+    ) = AuthorAliasDTO(authorService.approvedNameFor(name.trim()))
 }
