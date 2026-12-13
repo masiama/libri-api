@@ -37,8 +37,11 @@ class SecurityConfig(
                         "/actuator/health",
                         "/actuator/prometheus",
                     ).permitAll()
-                    .requestMatchers("/api/v1/admin/books/**", "/api/v1/admin/books")
-                    .hasRole("EDITOR")
+                    .requestMatchers(
+                        "/api/v1/admin/books/**",
+                        "/api/v1/admin/books",
+                        "/api/v1/admin/authors/**",
+                    ).hasRole("EDITOR")
                     .requestMatchers("/api/v1/admin/**")
                     .hasRole("ADMIN")
                     .anyRequest()
