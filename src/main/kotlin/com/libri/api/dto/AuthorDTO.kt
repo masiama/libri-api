@@ -10,3 +10,7 @@ data class ApprovedAuthorDTO(
     val count: Long,
     val aliases: List<String>,
 )
+
+data class AuthorNameRequest(
+    val name: String,
+)
