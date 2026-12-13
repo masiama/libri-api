@@ -35,7 +35,10 @@ class PurgatoryBook(
     @Column(nullable = false)
     var deleted: Boolean = false,
 ) {
-    fun toBook(isbn: String) = Book(isbn, title, authors, url, sourceName)
+    fun toBook(
+        isbn: String,
+        authors: List<String>,
+    ) = Book(isbn, title, authors, url, sourceName)
 
     fun toDTO() = PurgatoryBookDTO(id, invalidIsbn, title, authors, url, sourceName, createdAt)
 }

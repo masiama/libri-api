@@ -13,6 +13,8 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.readValue
 
 @Service
 class PurgatoryService(
@@ -22,6 +24,7 @@ class PurgatoryService(
     private val barcodeRepository: BarcodeRepository,
     private val sourceRepository: SourceRepository,
     private val storageService: StorageService,
+    private val objectMapper: ObjectMapper,
 ) {
     fun list(
         pageable: Pageable,
@@ -44,6 +47,10 @@ class PurgatoryService(
         if (!IsbnValidator.isValid(newIsbn)) return null
 
         val purgatoryBook = purgatoryBookRepository.findByIdOrNull(id) ?: return null
+        val authors =
+            objectMapper.readValue<List<String>>(
+                bookRepository.applyAuthorAliases(objectMapper.writeValueAsString(purgatoryBook.authors)),
+            )
 
         val sourcePriorities =
             sourceRepository
@@ -56,10 +63,10 @@ class PurgatoryService(
         if (existing != null) {
             val existingPriority = sourcePriorities[existing.sourceName] ?: Short.MAX_VALUE
             if (!existing.verified && incomingPriority <= existingPriority) {
-                bookRepository.save(purgatoryBook.toBook(existing.isbn))
+                bookRepository.save(purgatoryBook.toBook(existing.isbn, authors))
             }
         } else {
-            bookRepository.save(purgatoryBook.toBook(newIsbn))
+            bookRepository.save(purgatoryBook.toBook(newIsbn, authors))
         }
 
         purgatoryBarcodeRepository

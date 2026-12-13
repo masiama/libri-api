@@ -18,6 +18,11 @@ interface BookRepository :
     @Query("select b.url from Book b")
     fun findAllUrls(): List<String>
 
+    @NativeQuery("SELECT CAST(apply_author_aliases(CAST(:authors AS jsonb)) AS text)")
+    fun applyAuthorAliases(
+        @Param("authors") authors: String,
+    ): String
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @NativeQuery("UPDATE books SET isbn = :newIsbn WHERE isbn = :isbn")
     fun changeIsbn(
