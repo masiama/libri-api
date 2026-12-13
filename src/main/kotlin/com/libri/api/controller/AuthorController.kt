@@ -2,6 +2,8 @@ package com.libri.api.controller
 
 import com.libri.api.dto.ApprovedAuthorDTO
 import com.libri.api.dto.AuthorNameRequest
+import com.libri.api.dto.MergeAuthorsRequest
+import com.libri.api.dto.MergeAuthorsResponse
 import com.libri.api.dto.UnapprovedAuthorDTO
 import com.libri.api.repository.AuthorRepository
 import com.libri.api.service.AuthorService
@@ -53,4 +55,13 @@ class AuthorController(
     fun unapprove(
         @RequestParam name: String,
     ) = authorService.unapprove(name)
+
+    @Operation(operationId = "mergeAuthors")
+    @PostMapping("/merge")
+    fun merge(
+        @RequestBody request: MergeAuthorsRequest,
+        @AuthenticationPrincipal jwt: Jwt,
+    ) = MergeAuthorsResponse(
+        authorService.merge(request.target, request.names, requireNotNull(jwt.subject) { "Token has no subject" }),
+    )
 }

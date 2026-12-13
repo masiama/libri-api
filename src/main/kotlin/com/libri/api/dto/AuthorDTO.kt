@@ -14,3 +14,12 @@ data class ApprovedAuthorDTO(
 data class AuthorNameRequest(
     val name: String,
 )
+
+data class MergeAuthorsRequest(
+    val target: String,
+    val names: List<String>,
+)
+
+data class MergeAuthorsResponse(
+    val books: Int,
+)

@@ -491,6 +491,36 @@
         }
       }
     },
+    "/api/v1/admin/authors/merge": {
+      "post": {
+        "tags": [
+          "author-controller"
+        ],
+        "operationId": "mergeAuthors",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeAuthorsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeAuthorsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/authors/approved": {
       "get": {
         "tags": [
@@ -1343,6 +1373,36 @@
             "additionalProperties": {}
           }
         }
+      },
+      "MergeAuthorsRequest": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "names",
+          "target"
+        ]
+      },
+      "MergeAuthorsResponse": {
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "books"
+        ]
       },
       "AuthorNameRequest": {
         "type": "object",
