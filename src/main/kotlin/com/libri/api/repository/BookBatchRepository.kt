@@ -98,7 +98,7 @@ class BookBatchRepository(
     private companion object {
         private const val UPSERT_BOOKS_SQL = """
             INSERT INTO books (isbn, title, authors, url, source_name)
-            SELECT t.isbn, t.title, t.authors::jsonb, t.url, t.source_name
+            SELECT t.isbn, t.title, apply_author_aliases(t.authors::jsonb), t.url, t.source_name
             FROM unnest(?::text[], ?::text[], ?::text[], ?::text[], ?::text[])
                 AS t(isbn, title, authors, url, source_name)
             ON CONFLICT (isbn) DO UPDATE SET
