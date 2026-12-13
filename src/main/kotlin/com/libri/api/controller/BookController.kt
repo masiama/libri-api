@@ -1,9 +1,10 @@
 package com.libri.api.controller
 
 import com.libri.api.config.ImageSide
-import com.libri.api.dto.SuggestionDTO
+import com.libri.api.dto.AuthorSuggestionDTO
 import com.libri.api.dto.BookDTO
 import com.libri.api.dto.OwnedBookDTO
+import com.libri.api.dto.SuggestionDTO
 import com.libri.api.service.AuthorSuggestionService
 import com.libri.api.service.BookService
 import com.libri.api.service.UserBookService
@@ -85,7 +86,7 @@ class AdminBookController(
     fun listAuthors(
         @RequestParam(defaultValue = "") q: String,
         @RequestParam(defaultValue = "10") limit: Int,
-    ): List<SuggestionDTO> = authorSuggestionService.search(q, limit.coerceIn(1, 50))
+    ): List<AuthorSuggestionDTO> = authorSuggestionService.search(q, limit.coerceIn(1, 50))
 
     @Operation(operationId = "listSeriesSuggestions")
     @GetMapping("/series")

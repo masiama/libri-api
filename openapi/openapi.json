@@ -909,7 +909,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/SuggestionDTO"
+                    "$ref": "#/components/schemas/AuthorSuggestionDTO"
                   }
                 }
               }
@@ -1568,6 +1568,26 @@
           }
         },
         "required": [
+          "count",
+          "name"
+        ]
+      },
+      "AuthorSuggestionDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approved",
           "count",
           "name"
         ]
