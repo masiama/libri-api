@@ -12,3 +12,11 @@ data class CreateCollectionRequest(
     val name: String,
     val parentId: Long?,
 )
+
+data class RenameCollectionRequest(
+    val name: String,
+)
+
+data class MoveCollectionRequest(
+    val parentId: Long?,
+)

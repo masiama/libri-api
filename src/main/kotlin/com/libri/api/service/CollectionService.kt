@@ -21,6 +21,7 @@ class CollectionService(
         parentId: Long?,
     ): CollectionDTO {
         val trimmed = checkName(name)
+        collectionRepository.lock(userId)
         if (parentId != null && !collectionRepository.exists(userId, parentId)) {
             fail(HttpStatus.NOT_FOUND, "Collection $parentId not found")
         }
@@ -31,6 +32,60 @@ class CollectionService(
                 fail(HttpStatus.CONFLICT, "A collection called «$trimmed» already exists here")
             }
         return CollectionDTO(id = id, parentId = parentId, name = trimmed, bookCount = 0, totalCount = 0)
+    }
+
+    @Transactional
+    fun rename(
+        userId: String,
+        id: Long,
+        name: String,
+    ): CollectionDTO {
+        val trimmed = checkName(name)
+        collectionRepository.lock(userId)
+        val changed =
+            try {
+                collectionRepository.rename(userId, id, trimmed)
+            } catch (_: DuplicateKeyException) {
+                fail(HttpStatus.CONFLICT, "A collection called «$trimmed» already exists here")
+            }
+        if (changed == 0) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
+        return collectionRepository.list(userId).first { it.id == id }
+    }
+
+    @Transactional
+    fun move(
+        userId: String,
+        id: Long,
+        parentId: Long?,
+    ): CollectionDTO {
+        collectionRepository.lock(userId)
+        if (!collectionRepository.exists(userId, id)) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
+        if (parentId != null) {
+            if (!collectionRepository.exists(userId, parentId)) {
+                fail(
+                    HttpStatus.NOT_FOUND,
+                    "Collection $parentId not found",
+                )
+            }
+            if (collectionRepository.isSelfOrDescendant(userId, id, parentId)) {
+                fail(HttpStatus.CONFLICT, "A collection can't go inside itself or inside a collection it contains")
+            }
+        }
+        try {
+            collectionRepository.move(userId, id, parentId)
+        } catch (_: DuplicateKeyException) {
+            fail(HttpStatus.CONFLICT, "A collection with this name already exists there")
+        }
+        return collectionRepository.list(userId).first { it.id == id }
+    }
+
+    @Transactional
+    fun delete(
+        userId: String,
+        id: Long,
+    ) {
+        collectionRepository.lock(userId)
+        if (collectionRepository.delete(userId, id) == 0) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
     }
 
     private fun checkName(name: String): String {

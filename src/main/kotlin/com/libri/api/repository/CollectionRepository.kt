@@ -58,4 +58,68 @@ class CollectionRepository(
             .param("name", name)
             .query(Long::class.java)
             .single()
+
+    fun rename(
+        userId: String,
+        id: Long,
+        name: String,
+    ): Int =
+        jdbc
+            .sql("UPDATE collections SET name = :name WHERE id = :id AND user_id = :userId")
+            .param("name", name)
+            .param("id", id)
+            .param("userId", userId)
+            .update()
+
+    fun move(
+        userId: String,
+        id: Long,
+        parentId: Long?,
+    ) {
+        jdbc
+            .sql("UPDATE collections SET parent_id = :parentId WHERE id = :id AND user_id = :userId")
+            .param("parentId", parentId)
+            .param("id", id)
+            .param("userId", userId)
+            .update()
+    }
+
+    fun isSelfOrDescendant(
+        userId: String,
+        id: Long,
+        candidateId: Long,
+    ): Boolean =
+        jdbc
+            .sql(
+                """
+                WITH RECURSIVE below AS (
+                    SELECT id FROM collections WHERE id = :id AND user_id = :userId
+                    UNION ALL
+                    SELECT c.id FROM collections c JOIN below b ON c.parent_id = b.id
+                )
+                SELECT EXISTS (SELECT 1 FROM below WHERE id = :candidateId)
+                """,
+            ).param("id", id)
+            .param("userId", userId)
+            .param("candidateId", candidateId)
+            .query(Boolean::class.java)
+            .single()
+
+    fun delete(
+        userId: String,
+        id: Long,
+    ): Int =
+        jdbc
+            .sql("DELETE FROM collections WHERE id = :id AND user_id = :userId")
+            .param("id", id)
+            .param("userId", userId)
+            .update()
+
+    fun lock(userId: String) {
+        jdbc
+            .sql("SELECT pg_advisory_xact_lock(hashtext('collections:' || :userId))")
+            .param("userId", userId)
+            .query()
+            .listOfRows()
+    }
 }
