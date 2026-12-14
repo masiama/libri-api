@@ -21,6 +21,11 @@ class CollectionService(
 ) {
     fun list(userId: String): List<CollectionDTO> = collectionRepository.list(userId)
 
+    fun idsForBook(
+        userId: String,
+        isbn: String,
+    ): List<Long> = collectionRepository.idsForBook(userId, isbn)
+
     fun books(
         userId: String,
         id: Long,

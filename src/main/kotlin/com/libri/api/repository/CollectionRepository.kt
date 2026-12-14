@@ -110,6 +110,18 @@ class CollectionRepository(
             .update()
     }
 
+    fun idsForBook(
+        userId: String,
+        isbn: String,
+    ): List<Long> =
+        jdbc
+            .sql("SELECT collection_id FROM collection_books WHERE user_id = :userId AND isbn = :isbn ORDER BY collection_id")
+            .param("userId", userId)
+            .param("isbn", isbn)
+            .query(Long::class.java)
+            .list()
+            .filterNotNull()
+
     fun exists(
         userId: String,
         id: Long,

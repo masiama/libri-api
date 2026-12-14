@@ -1,6 +1,7 @@
 package com.libri.api.controller
 
 import com.libri.api.dto.BookDTO
+import com.libri.api.service.CollectionService
 import com.libri.api.service.UserBookService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
@@ -25,6 +26,7 @@ import java.security.Principal
 @RequestMapping("/api/v1/me/books", produces = [MediaType.APPLICATION_JSON_VALUE])
 class UserBookController(
     private val userBookService: UserBookService,
+    private val collectionService: CollectionService,
 ) {
     @Operation(operationId = "listMyBooks")
     @GetMapping
@@ -32,6 +34,13 @@ class UserBookController(
         principal: Principal,
         @ParameterObject pageable: Pageable,
     ): Page<BookDTO> = userBookService.list(principal.name, pageable)
+
+    @Operation(operationId = "listMyBookCollections")
+    @GetMapping("/{isbn}/collections")
+    fun collections(
+        principal: Principal,
+        @PathVariable isbn: String,
+    ): List<Long> = collectionService.idsForBook(principal.name, isbn)
 
     @Operation(operationId = "addMyBook")
     @ApiResponses(
