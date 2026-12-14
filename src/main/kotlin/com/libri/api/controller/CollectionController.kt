@@ -1,5 +1,6 @@
 package com.libri.api.controller
 
+import com.libri.api.dto.BookDTO
 import com.libri.api.dto.CollectionDTO
 import com.libri.api.dto.CreateCollectionRequest
 import com.libri.api.dto.MoveCollectionRequest
@@ -9,6 +10,9 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
+import org.springdoc.core.annotations.ParameterObject
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.security.Principal
@@ -31,6 +36,20 @@ class CollectionController(
     @Operation(operationId = "listMyCollections")
     @GetMapping
     fun list(principal: Principal): List<CollectionDTO> = collectionService.list(principal.name)
+
+    @Operation(operationId = "listMyCollectionBooks")
+    @ApiResponses(
+        ApiResponse(responseCode = "200"),
+        ApiResponse(responseCode = "400", content = [Content()]),
+        ApiResponse(responseCode = "404", content = [Content()]),
+    )
+    @GetMapping("/{id}/books")
+    fun books(
+        principal: Principal,
+        @PathVariable id: Long,
+        @RequestParam(defaultValue = "false") includeSub: Boolean,
+        @ParameterObject pageable: Pageable,
+    ): Page<BookDTO> = collectionService.books(principal.name, id, includeSub, pageable)
 
     @Operation(operationId = "createMyCollection")
     @ApiResponses(

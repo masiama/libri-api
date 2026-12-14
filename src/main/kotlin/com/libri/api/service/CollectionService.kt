@@ -1,8 +1,12 @@
 package com.libri.api.service
 
+import com.libri.api.dto.BookDTO
 import com.libri.api.dto.CollectionDTO
 import com.libri.api.repository.CollectionRepository
 import org.springframework.dao.DuplicateKeyException
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -11,8 +15,24 @@ import org.springframework.web.server.ResponseStatusException
 @Service
 class CollectionService(
     private val collectionRepository: CollectionRepository,
+    private val bookService: BookService,
 ) {
     fun list(userId: String): List<CollectionDTO> = collectionRepository.list(userId)
+
+    fun books(
+        userId: String,
+        id: Long,
+        includeSub: Boolean,
+        pageable: Pageable,
+    ): Page<BookDTO> {
+        if (!collectionRepository.exists(userId, id)) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
+        val isbns = collectionRepository.findBookIsbns(userId, id, includeSub, pageable)
+        return PageImpl(
+            bookService.getByIsbns(isbns),
+            pageable,
+            collectionRepository.countBooks(userId, id, includeSub),
+        )
+    }
 
     @Transactional
     fun create(

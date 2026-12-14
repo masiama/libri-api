@@ -1,10 +1,12 @@
 package com.libri.api.repository
 
 import com.libri.api.dto.CollectionDTO
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.stereotype.Repository
+import org.springframework.stereotype.Component
 
-@Repository
+@Component
 class CollectionRepository(
     private val jdbc: JdbcClient,
 ) {
@@ -34,6 +36,48 @@ class CollectionRepository(
                     totalCount = rs.getInt("total_count"),
                 )
             }.list()
+
+    fun findBookIsbns(
+        userId: String,
+        id: Long,
+        includeSub: Boolean,
+        pageable: Pageable,
+    ): List<String> =
+        jdbc
+            .sql(
+                """
+                $TREE
+                SELECT cb.isbn FROM collection_books cb JOIN books b ON b.isbn = cb.isbn
+                WHERE cb.collection_id IN (SELECT id FROM tree)
+                GROUP BY cb.isbn, b.title, b.authors
+                ORDER BY ${orderBy(pageable.sort)}
+                LIMIT :limit OFFSET :offset
+                """,
+            ).param("userId", userId)
+            .param("id", id)
+            .param("includeSub", includeSub)
+            .param("limit", pageable.pageSize)
+            .param("offset", pageable.offset)
+            .query(String::class.java)
+            .list()
+            .filterNotNull()
+
+    fun countBooks(
+        userId: String,
+        id: Long,
+        includeSub: Boolean,
+    ): Long =
+        jdbc
+            .sql(
+                """
+                $TREE
+                SELECT count(DISTINCT cb.isbn) FROM collection_books cb WHERE cb.collection_id IN (SELECT id FROM tree)
+                """,
+            ).param("userId", userId)
+            .param("id", id)
+            .param("includeSub", includeSub)
+            .query(Long::class.java)
+            .single()
 
     fun exists(
         userId: String,
@@ -122,4 +166,29 @@ class CollectionRepository(
             .query()
             .listOfRows()
     }
+
+    private fun orderBy(sort: Sort): String {
+        val orders = sort.toList().ifEmpty { listOf(Sort.Order.desc("addedToCollection")) }
+        val columns =
+            orders.map {
+                val column = requireNotNull(SORT_COLUMNS[it.property]) { "Cannot sort by ${it.property}" }
+                "$column ${it.direction} NULLS LAST"
+            }
+        return (columns + "cb.isbn").joinToString()
+    }
 }
+
+private const val TREE = """
+    WITH RECURSIVE tree AS (
+        SELECT id FROM collections WHERE id = :id AND user_id = :userId
+        UNION ALL
+        SELECT c.id FROM collections c JOIN tree t ON c.parent_id = t.id WHERE :includeSub
+    )
+"""
+
+private val SORT_COLUMNS =
+    mapOf(
+        "addedToCollection" to "max(cb.added_at)",
+        "title" to "b.title",
+        "author" to "b.authors ->> 0",
+    )
