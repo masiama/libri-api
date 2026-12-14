@@ -1,5 +1,6 @@
 package com.libri.api.controller
 
+import com.libri.api.dto.AddCollectionBooksRequest
 import com.libri.api.dto.BookDTO
 import com.libri.api.dto.CollectionDTO
 import com.libri.api.dto.CreateCollectionRequest
@@ -104,4 +105,32 @@ class CollectionController(
         principal: Principal,
         @PathVariable id: Long,
     ) = collectionService.delete(principal.name, id)
+
+    @Operation(operationId = "addMyCollectionBooks")
+    @ApiResponses(
+        ApiResponse(responseCode = "204", content = [Content()]),
+        ApiResponse(responseCode = "400", content = [Content()]),
+        ApiResponse(responseCode = "404", content = [Content()]),
+    )
+    @PutMapping("/{id}/books")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun addBooks(
+        principal: Principal,
+        @PathVariable id: Long,
+        @RequestBody request: AddCollectionBooksRequest,
+    ) = collectionService.addBooks(principal.name, id, request.isbns)
+
+    @Operation(operationId = "removeMyCollectionBook")
+    @ApiResponses(
+        ApiResponse(responseCode = "204", content = [Content()]),
+        ApiResponse(responseCode = "400", content = [Content()]),
+        ApiResponse(responseCode = "404", content = [Content()]),
+    )
+    @DeleteMapping("/{id}/books")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeBook(
+        principal: Principal,
+        @PathVariable id: Long,
+        @RequestParam isbn: String,
+    ) = collectionService.removeBook(principal.name, id, isbn)
 }

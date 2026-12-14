@@ -20,3 +20,7 @@ data class RenameCollectionRequest(
 data class MoveCollectionRequest(
     val parentId: Long?,
 )
+
+data class AddCollectionBooksRequest(
+    val isbns: List<String>,
+)

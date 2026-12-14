@@ -3,6 +3,7 @@ package com.libri.api.service
 import com.libri.api.dto.BookDTO
 import com.libri.api.dto.CollectionDTO
 import com.libri.api.repository.CollectionRepository
+import com.libri.api.repository.UserBookRepository
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException
 @Service
 class CollectionService(
     private val collectionRepository: CollectionRepository,
+    private val userBookRepository: UserBookRepository,
     private val bookService: BookService,
 ) {
     fun list(userId: String): List<CollectionDTO> = collectionRepository.list(userId)
@@ -32,6 +34,34 @@ class CollectionService(
             pageable,
             collectionRepository.countBooks(userId, id, includeSub),
         )
+    }
+
+    @Transactional
+    fun addBooks(
+        userId: String,
+        id: Long,
+        isbns: List<String>,
+    ) {
+        if (!collectionRepository.exists(userId, id)) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
+        val wanted = isbns.toSet()
+        if (wanted.isEmpty() || wanted.size > MAX_BOOKS) {
+            fail(
+                HttpStatus.BAD_REQUEST,
+                "Pick 1 to $MAX_BOOKS books at a time",
+            )
+        }
+        val missing = wanted - userBookRepository.findOwned(userId, wanted.toList())
+        if (missing.isNotEmpty()) fail(HttpStatus.BAD_REQUEST, "Not in your library: ${missing.joinToString()}")
+        collectionRepository.addBooks(userId, id, wanted.toList())
+    }
+
+    fun removeBook(
+        userId: String,
+        id: Long,
+        isbn: String,
+    ) {
+        if (!collectionRepository.exists(userId, id)) fail(HttpStatus.NOT_FOUND, "Collection $id not found")
+        collectionRepository.removeBook(userId, id, isbn)
     }
 
     @Transactional
@@ -123,5 +153,6 @@ class CollectionService(
 
     private companion object {
         const val MAX_NAME = 100
+        const val MAX_BOOKS = 500
     }
 }

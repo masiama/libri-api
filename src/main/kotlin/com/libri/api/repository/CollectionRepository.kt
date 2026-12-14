@@ -79,6 +79,37 @@ class CollectionRepository(
             .query(Long::class.java)
             .single()
 
+    fun addBooks(
+        userId: String,
+        id: Long,
+        isbns: List<String>,
+    ) {
+        jdbc
+            .sql(
+                """
+                INSERT INTO collection_books (collection_id, user_id, isbn)
+                SELECT :id, :userId, isbn FROM user_books WHERE user_id = :userId AND isbn IN (:isbns)
+                ON CONFLICT DO NOTHING
+                """,
+            ).param("id", id)
+            .param("userId", userId)
+            .param("isbns", isbns)
+            .update()
+    }
+
+    fun removeBook(
+        userId: String,
+        id: Long,
+        isbn: String,
+    ) {
+        jdbc
+            .sql("DELETE FROM collection_books WHERE collection_id = :id AND user_id = :userId AND isbn = :isbn")
+            .param("id", id)
+            .param("userId", userId)
+            .param("isbn", isbn)
+            .update()
+    }
+
     fun exists(
         userId: String,
         id: Long,
