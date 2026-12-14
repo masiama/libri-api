@@ -1045,6 +1045,15 @@
         "operationId": "listMyBooks",
         "parameters": [
           {
+            "name": "unsorted",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "description": "Zero-based page index (0..N)",

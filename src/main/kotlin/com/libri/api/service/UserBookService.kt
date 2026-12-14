@@ -15,10 +15,11 @@ class UserBookService(
 ) {
     fun list(
         userId: String,
+        unsorted: Boolean,
         pageable: Pageable,
     ): Page<BookDTO> {
-        val isbns = userBookRepository.findIsbns(userId, pageable)
-        return PageImpl(bookService.getByIsbns(isbns), pageable, userBookRepository.count(userId))
+        val isbns = userBookRepository.findIsbns(userId, unsorted, pageable)
+        return PageImpl(bookService.getByIsbns(isbns), pageable, userBookRepository.count(userId, unsorted))
     }
 
     fun search(

@@ -11,27 +11,37 @@ class UserBookRepository(
 ) {
     fun findIsbns(
         userId: String,
+        unsorted: Boolean,
         pageable: Pageable,
     ): List<String> =
         jdbc
             .sql(
                 """
                 SELECT ub.isbn FROM user_books ub JOIN books b ON b.isbn = ub.isbn
-                WHERE ub.user_id = :userId
+                WHERE ub.user_id = :userId AND (NOT :unsorted OR NOT EXISTS ($IN_COLLECTION))
                 ORDER BY ${orderBy(pageable.sort)}
                 LIMIT :limit OFFSET :offset
                 """,
             ).param("userId", userId)
+            .param("unsorted", unsorted)
             .param("limit", pageable.pageSize)
             .param("offset", pageable.offset)
             .query(String::class.java)
             .list()
             .filterNotNull()
 
-    fun count(userId: String): Long =
+    fun count(
+        userId: String,
+        unsorted: Boolean,
+    ): Long =
         jdbc
-            .sql("SELECT count(1) FROM user_books WHERE user_id = :userId")
-            .param("userId", userId)
+            .sql(
+                """
+                SELECT count(1) FROM user_books ub
+                WHERE ub.user_id = :userId AND (NOT :unsorted OR NOT EXISTS ($IN_COLLECTION))
+                """,
+            ).param("userId", userId)
+            .param("unsorted", unsorted)
             .query(Long::class.java)
             .single()
 
@@ -83,3 +93,6 @@ class UserBookRepository(
 }
 
 private val SORT_COLUMNS = mapOf("addedAt" to "ub.added_at", "title" to "b.title", "author" to "b.authors ->> 0")
+
+private const val IN_COLLECTION =
+    "SELECT 1 FROM collection_books cb WHERE cb.user_id = ub.user_id AND cb.isbn = ub.isbn"
