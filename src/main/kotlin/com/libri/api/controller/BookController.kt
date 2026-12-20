@@ -126,8 +126,9 @@ class AdminBookController(
         @RequestPart("file", required = false) image: MultipartFile?,
         @RequestPart("back", required = false) back: MultipartFile?,
         @RequestPart("spine", required = false) spine: MultipartFile?,
+        @RequestParam(required = false) removeImages: Set<ImageSide>?,
     ): ResponseEntity<BookDTO> =
-        bookService.updateBook(isbn, newBook, image, extraImages(back, spine))?.let {
+        bookService.updateBook(isbn, newBook, image, extraImages(back, spine), removeImages.orEmpty())?.let {
             ResponseEntity.ok(it)
         } ?: ResponseEntity.notFound().build()
 

@@ -272,6 +272,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "removeImages",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "front",
+                  "back",
+                  "spine"
+                ]
+              },
+              "uniqueItems": true
+            }
           }
         ],
         "requestBody": {

@@ -141,7 +141,9 @@ class BookService(
         newBook: BookDTO,
         image: MultipartFile?,
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
+        removeImages: Set<ImageSide> = emptySet(),
     ): BookDTO? {
+        require(ImageSide.FRONT !in removeImages) { "The front cover cannot be removed" }
         val existing = bookRepository.findByIdOrNull(isbn) ?: return null
         val newIsbn = if (newBook.isbn == isbn) isbn else validIsbn(newBook.isbn)
         var book = newBook.copy(isbn = newIsbn)
@@ -158,6 +160,7 @@ class BookService(
         if (image != null && !image.isEmpty) {
             storageService.storeTransactional(newIsbn, image)
         }
+        storageService.deleteTransactional(newIsbn, removeImages - extraImages.keys)
         storeExtraImages(newIsbn, extraImages)
 
         val saved = bookRepository.save(book.toEntity(existing.verified))

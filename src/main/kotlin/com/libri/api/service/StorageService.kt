@@ -44,8 +44,11 @@ class StorageService(
         return file
     }
 
-    fun deleteTransactional(isbn: String) {
-        ImageSide.entries.forEach { side ->
+    fun deleteTransactional(
+        isbn: String,
+        sides: Collection<ImageSide> = ImageSide.entries,
+    ) {
+        sides.forEach { side ->
             val destination = storageConfig.resolveImagePath(isbn, side)
             val previousContents = destination.takeIf(File::exists)?.readBytes()
 
