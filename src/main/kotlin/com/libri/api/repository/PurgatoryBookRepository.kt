@@ -16,6 +16,8 @@ interface PurgatoryBookRepository : JpaRepository<PurgatoryBook, Long> {
 
     fun findAllByInvalidIsbnIn(map: List<String>): List<PurgatoryBook>
 
+    fun findAllByUrlIn(urls: Collection<String>): List<PurgatoryBook>
+
     @Modifying
     @Query("UPDATE PurgatoryBook p SET p.deleted = true WHERE p.id IN :ids")
     fun markDeletedByIdIn(

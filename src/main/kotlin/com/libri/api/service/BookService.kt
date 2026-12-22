@@ -142,6 +142,7 @@ class BookService(
         val existing = bookRepository.findByIdOrNull(isbn) ?: return null
         val newIsbn = if (newBook.isbn == isbn) isbn else validIsbn(newBook.isbn)
         var book = newBook.copy(isbn = newIsbn)
+        requireUnusedUrl(book, isbn)
 
         if (newIsbn != isbn) {
             if (bookRepository.existsById(newIsbn)) {
@@ -173,6 +174,7 @@ class BookService(
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
     ): BookDTO? {
         val book = newBook.copy(isbn = validIsbn(newBook.isbn))
+        requireUnusedUrl(book)
         if (bookRepository.existsById(book.isbn) || image.isEmpty) {
             return null
         }
@@ -182,6 +184,15 @@ class BookService(
         val saved = bookRepository.save(book.toEntity())
         saveBarcodes(book)
         return toDTO(saved)
+    }
+
+    private fun requireUnusedUrl(
+        book: BookDTO,
+        currentIsbn: String = book.isbn,
+    ) {
+        if (bookRepository.findAllByUrlIn(listOf(book.url)).any { it.isbn != book.isbn && it.isbn != currentIsbn }) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Another book already has this URL")
+        }
     }
 
     private fun validIsbn(input: String): String {
@@ -269,13 +280,15 @@ class BookService(
     }
 
     private fun upsertValidBooks(books: List<BookDTO>) {
-        val deduped = bookBatchRepository.deduplicateByPriority(books)
+        val keyByUrl = bookRepository.findAllByUrlIn(books.map { it.url }).associate { it.url to it.isbn }
+        val deduped = bookBatchRepository.deduplicateByPriority(mergeByUrl(books, keyByUrl))
         bookBatchRepository.upsertBooks(deduped.map { it.toEntity() })
         bookBatchRepository.insertBarcodes(deduped.flatMap { it.toBookBarcodeRows() })
     }
 
     private fun upsertInvalidBooks(books: List<BookDTO>) {
-        val deduped = books.distinctBy { it.isbn to it.sourceName }
+        val keyByUrl = purgatoryBatchRepository.findInvalidIsbnsByUrl(books.map { it.url })
+        val deduped = mergeByUrl(books, keyByUrl).distinctBy { it.isbn to it.sourceName }
         purgatoryBatchRepository.upsertBooks(deduped.map { it.toPurgatoryEntity() })
 
         val purgatoryByKey = purgatoryBatchRepository.findStatesByInvalidIsbn(deduped.map { it.isbn })
@@ -286,9 +299,7 @@ class BookService(
                 book.copy(isbn = resolvedIsbn)
             }
 
-        val dedupedResolved = bookBatchRepository.deduplicateByPriority(resolvedBooks)
-        bookBatchRepository.upsertBooks(dedupedResolved.map { it.toEntity() })
-        bookBatchRepository.insertBarcodes(dedupedResolved.flatMap { it.toBookBarcodeRows() })
+        upsertValidBooks(resolvedBooks)
 
         val purgatoryBarcodeRows =
             deduped.flatMap { book ->
@@ -302,9 +313,20 @@ class BookService(
 
     private fun BookDTO.withOwnIsbns(): List<BarcodeDTO> {
         val listed = barcodes.map { if (it.type == "isbn") it.copy(value = IsbnValidator.normalize(it.value)) else it }
-        val own = listOfNotNull(isbn, IsbnValidator.otherForm(isbn)).map { BarcodeDTO(it, "isbn") }
-        return (listed + own).distinctBy { it.value }
+        return (listed + ownIsbns(isbn)).distinctBy { it.value }
     }
+
+    private fun ownIsbns(isbn: String) = listOfNotNull(isbn, IsbnValidator.otherForm(isbn)).map { BarcodeDTO(it, "isbn") }
+
+    private fun mergeByUrl(
+        books: List<BookDTO>,
+        keyByUrl: Map<String, String>,
+    ): List<BookDTO> =
+        books.groupBy { it.url }.flatMap { (url, group) ->
+            val key =
+                keyByUrl[url] ?: group.map { it.isbn }.minWith(compareBy({ !it.startsWith("978") && !it.startsWith("979") }, { it }))
+            group.map { if (it.isbn == key) it else it.copy(isbn = key, barcodes = it.barcodes + ownIsbns(it.isbn)) }
+        }
 }
 
 private val CODE_QUERY = Regex("[0-9Xx-]{4,}")

@@ -18,6 +18,8 @@ interface BookRepository :
     @Query("select b.url from Book b")
     fun findAllUrls(): List<String>
 
+    fun findAllByUrlIn(urls: Collection<String>): List<Book>
+
     @NativeQuery("SELECT CAST(apply_author_aliases(CAST(:authors AS jsonb)) AS text)")
     fun applyAuthorAliases(
         @Param("authors") authors: String,

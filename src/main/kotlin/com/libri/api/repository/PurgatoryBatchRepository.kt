@@ -38,6 +38,9 @@ class PurgatoryBatchRepository(
             .findAllByInvalidIsbnIn(invalidIsbns)
             .associateBy { (it.invalidIsbn to it.sourceName) }
 
+    fun findInvalidIsbnsByUrl(urls: List<String>): Map<String, String> =
+        purgatoryBookRepository.findAllByUrlIn(urls).associate { it.url to it.invalidIsbn }
+
     fun insertBarcodes(rows: List<PurgatoryBarcodeRow>) {
         if (rows.isEmpty()) return
         jdbcTemplate.update { conn ->

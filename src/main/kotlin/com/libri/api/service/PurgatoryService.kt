@@ -45,9 +45,11 @@ class PurgatoryService(
         isbn: String,
     ): PurgatoryBookDTO? {
         if (!IsbnValidator.isValid(isbn)) return null
-        val newIsbn = IsbnValidator.toIsbn13(isbn)
+        val approvedIsbn = IsbnValidator.toIsbn13(isbn)
 
         val purgatoryBook = purgatoryBookRepository.findByIdOrNull(id) ?: return null
+        val newIsbn =
+            bookRepository.findAllByUrlIn(listOf(purgatoryBook.url)).firstOrNull()?.isbn ?: approvedIsbn
         val authors =
             objectMapper.readValue<List<String>>(
                 bookRepository.applyAuthorAliases(objectMapper.writeValueAsString(purgatoryBook.authors)),
@@ -70,7 +72,10 @@ class PurgatoryService(
             bookRepository.save(purgatoryBook.toBook(newIsbn, authors))
         }
 
-        val own = listOfNotNull(newIsbn, IsbnValidator.otherForm(newIsbn)).map { Barcode(newIsbn, it, "isbn") }
+        val own =
+            listOf(newIsbn, approvedIsbn)
+                .flatMap { listOfNotNull(it, IsbnValidator.otherForm(it)) }
+                .map { Barcode(newIsbn, it, "isbn") }
         val listed = purgatoryBarcodeRepository.findAllByPurgatoryId(id).map { Barcode(newIsbn, it.value, it.type) }
         barcodeRepository.saveAll((listed + own).distinctBy { it.value })
         purgatoryBarcodeRepository.deleteAllByPurgatoryId(id)
