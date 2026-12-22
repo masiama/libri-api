@@ -7,15 +7,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import tools.jackson.databind.ObjectMapper
 
-data class BarcodeValueRow(
+data class BookBarcodeRow(
+    val isbn: String,
     val value: String,
     val type: String,
-)
-
-data class BookBarcodeReplacement(
-    val isbn: String,
-    val sourceName: String,
-    val barcodes: List<BarcodeValueRow>,
 )
 
 @Repository
@@ -55,45 +50,16 @@ class BookBatchRepository(
         }
     }
 
-    fun replaceBarcodes(rows: List<BookBarcodeReplacement>) {
+    fun insertBarcodes(rows: List<BookBarcodeRow>) {
         if (rows.isEmpty()) return
-
-        val targets = rows.distinctBy { it.isbn to it.sourceName }
-        val barcodeRows =
-            rows.flatMap { row ->
-                row.barcodes.map { barcode ->
-                    BookBarcodeInsertRow(barcode.value, barcode.type, row.isbn, row.sourceName)
-                }
-            }
-
-        if (barcodeRows.isEmpty()) {
-            jdbcTemplate.update { conn ->
-                conn.prepareStatement(DELETE_BARCODES_SQL).apply {
-                    setArray(1, conn.createArrayOf("text", targets.map { it.isbn }.toTypedArray()))
-                    setArray(2, conn.createArrayOf("text", targets.map { it.sourceName }.toTypedArray()))
-                }
-            }
-            return
-        }
-
         jdbcTemplate.update { conn ->
-            conn.prepareStatement(DELETE_AND_INSERT_BARCODES_SQL).apply {
-                setArray(1, conn.createArrayOf("text", targets.map { it.isbn }.toTypedArray()))
-                setArray(2, conn.createArrayOf("text", targets.map { it.sourceName }.toTypedArray()))
-                setArray(3, conn.createArrayOf("text", barcodeRows.map { it.value }.toTypedArray()))
-                setArray(4, conn.createArrayOf("text", barcodeRows.map { it.type }.toTypedArray()))
-                setArray(5, conn.createArrayOf("text", barcodeRows.map { it.isbn }.toTypedArray()))
-                setArray(6, conn.createArrayOf("text", barcodeRows.map { it.sourceName }.toTypedArray()))
+            conn.prepareStatement(INSERT_BARCODES_SQL).apply {
+                setArray(1, conn.createArrayOf("text", rows.map { it.isbn }.toTypedArray()))
+                setArray(2, conn.createArrayOf("text", rows.map { it.value }.toTypedArray()))
+                setArray(3, conn.createArrayOf("text", rows.map { it.type }.toTypedArray()))
             }
         }
     }
-
-    private data class BookBarcodeInsertRow(
-        val value: String,
-        val type: String,
-        val isbn: String,
-        val sourceName: String,
-    )
 
     private companion object {
         private const val UPSERT_BOOKS_SQL = """
@@ -111,25 +77,11 @@ class BookBatchRepository(
                 <= (SELECT priority FROM sources WHERE name = books.source_name)
         """
 
-        private const val DELETE_BARCODES_SQL = """
-            DELETE FROM barcodes b
-            USING unnest(?::text[], ?::text[]) AS d(isbn, source_name)
-            WHERE b.isbn = d.isbn AND b.source_name = d.source_name
-        """
-
-        private const val DELETE_AND_INSERT_BARCODES_SQL = """
-            WITH deleted AS (
-                DELETE FROM barcodes b
-                USING unnest(?::text[], ?::text[]) AS d(isbn, source_name)
-                WHERE b.isbn = d.isbn AND b.source_name = d.source_name
-                RETURNING b.isbn, b.source_name
-            )
-            INSERT INTO barcodes (value, type, isbn, source_name)
-            SELECT t.value, t.type, t.isbn, t.source_name
-            FROM unnest(?::text[], ?::text[], ?::text[], ?::text[])
-                AS t(value, type, isbn, source_name)
-            LEFT JOIN deleted d ON t.isbn = d.isbn AND t.source_name = d.source_name
-            ON CONFLICT (isbn, source_name, value, type) DO NOTHING
+        private const val INSERT_BARCODES_SQL = """
+            INSERT INTO barcodes (isbn, value, type)
+            SELECT t.isbn, t.value, t.type
+            FROM unnest(?::text[], ?::text[], ?::text[]) AS t(isbn, value, type)
+            ON CONFLICT (isbn, value) DO NOTHING
         """
     }
 }

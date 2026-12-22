@@ -70,10 +70,9 @@ class PurgatoryService(
             bookRepository.save(purgatoryBook.toBook(newIsbn, authors))
         }
 
-        purgatoryBarcodeRepository
-            .findAllByPurgatoryId(id)
-            .map { Barcode(it.value, it.type, newIsbn, it.sourceName) }
-            .let { barcodeRepository.saveAll(it) }
+        val own = listOfNotNull(newIsbn, IsbnValidator.otherForm(newIsbn)).map { Barcode(newIsbn, it, "isbn") }
+        val listed = purgatoryBarcodeRepository.findAllByPurgatoryId(id).map { Barcode(newIsbn, it.value, it.type) }
+        barcodeRepository.saveAll((listed + own).distinctBy { it.value })
         purgatoryBarcodeRepository.deleteAllByPurgatoryId(id)
 
         purgatoryBook.resolvedIsbn = newIsbn

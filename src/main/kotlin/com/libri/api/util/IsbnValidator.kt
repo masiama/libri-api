@@ -21,7 +21,7 @@ object IsbnValidator {
         if (!isbn.startsWith("978")) return null
         val first9 = isbn.substring(3, 12)
         val check = isbn10Check(first9)
-        return if (check == 10) null else first9 + check
+        return first9 + if (check == 10) "X" else check
     }
 
     private fun isValidIsbn10(isbn: String): Boolean =

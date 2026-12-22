@@ -8,12 +8,11 @@ import com.libri.api.dto.SuggestionDTO
 import com.libri.api.entity.Barcode
 import com.libri.api.entity.Book
 import com.libri.api.repository.BarcodeRepository
-import com.libri.api.repository.BarcodeValueRow
-import com.libri.api.repository.BookBarcodeReplacement
+import com.libri.api.repository.BookBarcodeRow
 import com.libri.api.repository.BookBatchRepository
 import com.libri.api.repository.BookRepository
 import com.libri.api.repository.BookSearchRepository
-import com.libri.api.repository.PurgatoryBarcodeReplacement
+import com.libri.api.repository.PurgatoryBarcodeRow
 import com.libri.api.repository.PurgatoryBatchRepository
 import com.libri.api.util.IsbnValidator
 import org.springframework.data.domain.Page
@@ -155,7 +154,7 @@ class BookService(
             }
             bookRepository.changeIsbn(isbn, newIsbn)
             storageService.moveTransactional(isbn, newIsbn)
-            book = book.copy(barcodes = book.barcodes.filterNot { it.value == isbn })
+            book = book.copy(barcodes = book.barcodes + BarcodeDTO(isbn, "isbn"))
         }
 
         if (image != null && !image.isEmpty) {
@@ -196,14 +195,7 @@ class BookService(
         return IsbnValidator.toIsbn13(isbn)
     }
 
-    private fun saveBarcodes(book: BookDTO) {
-        val isbnBarcode = BarcodeDTO(book.isbn, "isbn")
-        val barcodes =
-            book.barcodes.map { if (it.type == "isbn") it.copy(value = IsbnValidator.normalize(it.value)) else it }
-        barcodeRepository.saveAll(
-            (barcodes + isbnBarcode).distinct().map { it.toEntity(book.isbn, book.sourceName) },
-        )
-    }
+    private fun saveBarcodes(book: BookDTO) = barcodeRepository.saveAll(book.withOwnIsbns().map { it.toEntity(book.isbn) })
 
     private fun storeExtraImages(
         isbn: String,
@@ -284,7 +276,7 @@ class BookService(
     private fun upsertValidBooks(books: List<BookDTO>) {
         val deduped = bookBatchRepository.deduplicateByPriority(books)
         bookBatchRepository.upsertBooks(deduped.map { it.toEntity() })
-        bookBatchRepository.replaceBarcodes(deduped.map { it.toBookBarcodeReplacement() })
+        bookBatchRepository.insertBarcodes(deduped.flatMap { it.toBookBarcodeRows() })
     }
 
     private fun upsertInvalidBooks(books: List<BookDTO>) {
@@ -301,32 +293,23 @@ class BookService(
 
         val dedupedResolved = bookBatchRepository.deduplicateByPriority(resolvedBooks)
         bookBatchRepository.upsertBooks(dedupedResolved.map { it.toEntity() })
-        bookBatchRepository.replaceBarcodes(dedupedResolved.map { it.toBookBarcodeReplacement() })
+        bookBatchRepository.insertBarcodes(dedupedResolved.flatMap { it.toBookBarcodeRows() })
 
-        val purgatoryBarcodeReplacements =
-            deduped.mapNotNull { book ->
-                val p = purgatoryByKey[book.isbn to book.sourceName] ?: return@mapNotNull null
-                PurgatoryBarcodeReplacement(
-                    purgatoryId = p.id,
-                    sourceName = book.sourceName,
-                    barcodes = book.barcodes.map { it.toBarcodeValueRow() },
-                )
+        val purgatoryBarcodeRows =
+            deduped.flatMap { book ->
+                val p = purgatoryByKey[book.isbn to book.sourceName] ?: return@flatMap emptyList()
+                book.barcodes.map { PurgatoryBarcodeRow(p.id, it.value, it.type) }
             }
-        purgatoryBatchRepository.replaceBarcodes(purgatoryBarcodeReplacements)
+        purgatoryBatchRepository.insertBarcodes(purgatoryBarcodeRows)
     }
 
-    private fun BookDTO.toBookBarcodeReplacement(isbn: String = this.isbn) =
-        BookBarcodeReplacement(
-            isbn = isbn,
-            sourceName = sourceName,
-            barcodes = barcodes.map { it.toBarcodeValueRow() },
-        )
+    private fun BookDTO.toBookBarcodeRows() = withOwnIsbns().map { BookBarcodeRow(isbn, it.value, it.type) }
 
-    private fun BarcodeDTO.toBarcodeValueRow() =
-        BarcodeValueRow(
-            value = value,
-            type = type,
-        )
+    private fun BookDTO.withOwnIsbns(): List<BarcodeDTO> {
+        val listed = barcodes.map { if (it.type == "isbn") it.copy(value = IsbnValidator.normalize(it.value)) else it }
+        val own = listOfNotNull(isbn, IsbnValidator.otherForm(isbn)).map { BarcodeDTO(it, "isbn") }
+        return (listed + own).distinctBy { it.value }
+    }
 }
 
 private val CODE_QUERY = Regex("[0-9Xx-]{4,}")

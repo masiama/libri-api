@@ -9,10 +9,8 @@ import jakarta.persistence.Table
 import java.io.Serializable
 
 data class BarcodeId(
-    val value: String = "",
-    val type: String = "",
     val isbn: String = "",
-    val sourceName: String = "",
+    val value: String = "",
 ) : Serializable
 
 @Entity
@@ -21,16 +19,12 @@ data class BarcodeId(
 class Barcode(
     @Id
     @Column(nullable = false)
-    val value: String,
-    @Id
-    @Column(nullable = false)
-    val type: String,
-    @Id
-    @Column(nullable = false)
     val isbn: String,
     @Id
-    @Column(name = "source_name", nullable = false)
-    val sourceName: String,
+    @Column(nullable = false)
+    val value: String,
+    @Column(nullable = false)
+    val type: String,
 ) {
     fun toDTO(): BarcodeDTO = BarcodeDTO(value, type)
 }

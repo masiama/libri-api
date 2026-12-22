@@ -5,10 +5,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import tools.jackson.databind.ObjectMapper
 
-data class PurgatoryBarcodeReplacement(
+data class PurgatoryBarcodeRow(
     val purgatoryId: Long,
-    val sourceName: String,
-    val barcodes: List<BarcodeValueRow>,
+    val value: String,
+    val type: String,
 )
 
 @Repository
@@ -38,45 +38,16 @@ class PurgatoryBatchRepository(
             .findAllByInvalidIsbnIn(invalidIsbns)
             .associateBy { (it.invalidIsbn to it.sourceName) }
 
-    fun replaceBarcodes(rows: List<PurgatoryBarcodeReplacement>) {
+    fun insertBarcodes(rows: List<PurgatoryBarcodeRow>) {
         if (rows.isEmpty()) return
-
-        val targets = rows.distinctBy { it.purgatoryId to it.sourceName }
-        val barcodeRows =
-            rows.flatMap { row ->
-                row.barcodes.map { barcode ->
-                    PurgatoryBarcodeInsertRow(barcode.value, barcode.type, row.purgatoryId, row.sourceName)
-                }
-            }
-
-        if (barcodeRows.isEmpty()) {
-            jdbcTemplate.update { conn ->
-                conn.prepareStatement(DELETE_PURGATORY_BARCODES_SQL).apply {
-                    setArray(1, conn.createArrayOf("int8", targets.map { it.purgatoryId }.toTypedArray()))
-                    setArray(2, conn.createArrayOf("text", targets.map { it.sourceName }.toTypedArray()))
-                }
-            }
-            return
-        }
-
         jdbcTemplate.update { conn ->
-            conn.prepareStatement(DELETE_AND_INSERT_PURGATORY_BARCODES_SQL).apply {
-                setArray(1, conn.createArrayOf("int8", targets.map { it.purgatoryId }.toTypedArray()))
-                setArray(2, conn.createArrayOf("text", targets.map { it.sourceName }.toTypedArray()))
-                setArray(3, conn.createArrayOf("text", barcodeRows.map { it.value }.toTypedArray()))
-                setArray(4, conn.createArrayOf("text", barcodeRows.map { it.type }.toTypedArray()))
-                setArray(5, conn.createArrayOf("int8", barcodeRows.map { it.purgatoryId }.toTypedArray()))
-                setArray(6, conn.createArrayOf("text", barcodeRows.map { it.sourceName }.toTypedArray()))
+            conn.prepareStatement(INSERT_PURGATORY_BARCODES_SQL).apply {
+                setArray(1, conn.createArrayOf("int8", rows.map { it.purgatoryId }.toTypedArray()))
+                setArray(2, conn.createArrayOf("text", rows.map { it.value }.toTypedArray()))
+                setArray(3, conn.createArrayOf("text", rows.map { it.type }.toTypedArray()))
             }
         }
     }
-
-    private data class PurgatoryBarcodeInsertRow(
-        val value: String,
-        val type: String,
-        val purgatoryId: Long,
-        val sourceName: String,
-    )
 
     private companion object {
         private const val UPSERT_PURGATORY_SQL = """
@@ -92,25 +63,11 @@ class PurgatoryBatchRepository(
                 <= (SELECT priority FROM sources WHERE name = purgatory.source_name)
         """
 
-        private const val DELETE_PURGATORY_BARCODES_SQL = """
-            DELETE FROM purgatory_barcodes pb
-            USING unnest(?::bigint[], ?::text[]) AS d(purgatory_id, source_name)
-            WHERE pb.purgatory_id = d.purgatory_id AND pb.source_name = d.source_name
-        """
-
-        private const val DELETE_AND_INSERT_PURGATORY_BARCODES_SQL = """
-            WITH deleted AS (
-                DELETE FROM purgatory_barcodes pb
-                USING unnest(?::bigint[], ?::text[]) AS d(purgatory_id, source_name)
-                WHERE pb.purgatory_id = d.purgatory_id AND pb.source_name = d.source_name
-                RETURNING pb.purgatory_id, pb.source_name
-            )
-            INSERT INTO purgatory_barcodes (value, type, purgatory_id, source_name)
-            SELECT t.value, t.type, t.purgatory_id, t.source_name
-            FROM unnest(?::text[], ?::text[], ?::bigint[], ?::text[])
-                AS t(value, type, purgatory_id, source_name)
-            LEFT JOIN deleted d ON t.purgatory_id = d.purgatory_id AND t.source_name = d.source_name
-            ON CONFLICT (purgatory_id, source_name, value, type) DO NOTHING
+        private const val INSERT_PURGATORY_BARCODES_SQL = """
+            INSERT INTO purgatory_barcodes (purgatory_id, value, type)
+            SELECT t.purgatory_id, t.value, t.type
+            FROM unnest(?::bigint[], ?::text[], ?::text[]) AS t(purgatory_id, value, type)
+            ON CONFLICT (purgatory_id, value) DO NOTHING
         """
     }
 }
