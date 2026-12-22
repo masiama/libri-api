@@ -10,6 +10,8 @@ object IsbnValidator {
             else -> false
         }
 
+    fun toIsbn13(isbn: String): String = if (isbn.length == 10) otherForm(isbn) ?: isbn else isbn
+
     fun otherForm(isbn: String): String? {
         if (!isValid(isbn)) return null
         if (isbn.length == 10) {

@@ -126,7 +126,8 @@ class BookService(
     fun upsertBatch(books: List<BookDTO>) {
         if (books.isEmpty()) return
 
-        val (validBooks, invalidBooks) = books.partition { IsbnValidator.isValid(it.isbn) }
+        val (valid, invalidBooks) = books.partition { IsbnValidator.isValid(it.isbn) }
+        val validBooks = valid.map { it.copy(isbn = IsbnValidator.toIsbn13(it.isbn)) }
 
         if (validBooks.isNotEmpty()) {
             upsertValidBooks(validBooks)
@@ -192,7 +193,7 @@ class BookService(
     private fun validIsbn(input: String): String {
         val isbn = IsbnValidator.normalize(input)
         require(IsbnValidator.isValid(isbn)) { "Invalid ISBN: $input" }
-        return isbn
+        return IsbnValidator.toIsbn13(isbn)
     }
 
     private fun saveBarcodes(book: BookDTO) {

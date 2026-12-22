@@ -42,9 +42,10 @@ class PurgatoryService(
     @Transactional
     fun approve(
         id: Long,
-        newIsbn: String,
+        isbn: String,
     ): PurgatoryBookDTO? {
-        if (!IsbnValidator.isValid(newIsbn)) return null
+        if (!IsbnValidator.isValid(isbn)) return null
+        val newIsbn = IsbnValidator.toIsbn13(isbn)
 
         val purgatoryBook = purgatoryBookRepository.findByIdOrNull(id) ?: return null
         val authors =
