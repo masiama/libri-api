@@ -104,7 +104,7 @@ class AdminBookController(
     @PostMapping(consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun createBook(
         @RequestPart("book") newBook: BookDTO,
-        @RequestPart("file") image: MultipartFile,
+        @RequestPart("file", required = false) image: MultipartFile?,
         @RequestPart("back", required = false) back: MultipartFile?,
         @RequestPart("spine", required = false) spine: MultipartFile?,
     ): ResponseEntity<BookDTO> =

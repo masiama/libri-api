@@ -170,16 +170,18 @@ class BookService(
     @Transactional
     fun createBook(
         newBook: BookDTO,
-        image: MultipartFile,
+        image: MultipartFile?,
         extraImages: Map<ImageSide, MultipartFile> = emptyMap(),
     ): BookDTO? {
         val book = newBook.copy(isbn = validIsbn(newBook.isbn))
         requireUnusedUrl(book)
-        if (bookRepository.existsById(book.isbn) || image.isEmpty) {
+        if (bookRepository.existsById(book.isbn)) {
             return null
         }
 
-        storageService.storeTransactional(book.isbn, image)
+        if (image != null && !image.isEmpty) {
+            storageService.storeTransactional(book.isbn, image)
+        }
         storeExtraImages(book.isbn, extraImages)
         val saved = bookRepository.save(book.toEntity())
         saveBarcodes(book)

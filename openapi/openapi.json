@@ -745,8 +745,7 @@
                   }
                 },
                 "required": [
-                  "book",
-                  "file"
+                  "book"
                 ]
               }
             }
